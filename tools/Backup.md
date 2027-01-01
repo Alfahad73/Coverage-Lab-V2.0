@@ -1,8 +1,8 @@
-# النسخ الاحتياطي والاستعادة · Coverage Lab
+# Backup and restore
 
-نفّذ الأوامر من المجلد الأب الذي يحتوي على `coverage-lab` و`tools`. يتطلب التشغيل Node.js 22.18 أو أحدث واعتمادات المشروع المثبتة داخل `coverage-lab`. تبقى قاعدة التسجيل قيد التشغيل أثناء النسخ. تختار وجهة النسخة بتمرير مسار مجلد **جديد**، ويمكن أن يكون على قرص آخر. لا يستخدم البرنامج قرصًا خارجيًا دون أن تحدد مساره.
+Run the commands from the folder that contains `coverage-lab` and `tools`. They need Node.js 22.18 or later and an installed copy. Recording can go on during a backup. The destination must be a **new** folder, and can be on another drive.
 
-## نسخة مشفّرة
+## Encrypted backup
 
 ```powershell
 node tools/backup.mjs save E:/Backups/coverage-001 --encrypted
@@ -10,22 +10,10 @@ node tools/backup.mjs verify E:/Backups/coverage-001 --encrypted
 node tools/backup.mjs restore E:/Backups/coverage-001 D:/Coverage-Restore-NEW --encrypted
 ```
 
-- استبدل حرف القرص والمسارات بما يناسبك. اكتب عبارة مرور فريدة طويلة في الطلب المخفي وأعد إدخالها عند الحفظ. الحد الأدنى 12 محرفًا. احتفظ بها في مدير كلمات مرور منفصل، فليس للمشروع مفتاح استرداد.
-- لا تضع العبارة في سطر الأوامر أو نصوص الإعداد. يقبل الخيار `--passphrase-stdin` مع `--encrypted` سطرًا واحدًا بترميز UTF-8 من أنبوب يديره مصدر أسرار موثوق. لا يُستخدم للإدخال اليدوي.
-- تحتفظ الوجهة بفهرس مشفّر `manifest.clb` وملفات `part-*.clb`. انقل المجلد كاملًا. ينكشف عدد الملفات وأحجامها التقريبية. لا تُعرض أسماؤها الأصلية في المجلد المشفّر. يستخدم النسخ الحي من SQLite ملفًا مؤقتًا غير مشفّر لقاعدة واحدة في كل مرة على جهاز التشغيل. استخدم مجلدًا مؤقتًا محميًا وراجع بقايا الملفات بعد أي انطفاء مفاجئ.
-- يتأكد البرنامج من سلامة كل ملف وقاعدة البيانات قبل إنشاء مجلد الاستعادة. تخرج الملفات المستعادة **غير مشفّرة**. احتفظ بها في مكان خاص. راجع `.env` وتحقق من `DATA_DIR` ومن الأذونات قبل التشغيل كي لا تشير النسخة المستعادة إلى السجل الأصلي. ثبّت الاعتمادات وأعد البناء منفصلًا. لا تشغّل مسجّلين على قاعدة بيانات واحدة.
-- تُستبعد `.secrets` وأقفال التنفيذ وملفات الاعتمادات المؤقتة وحزم التوزيع. يشمل النسخ الإعدادات الخاصة و`.env` وبيانات المصادقة المحفوظة في `access.json`. احتفظ بأي سر خارجي ضروري للإقلاع منفصلًا. لا تشارك النسخ أو مجلد الاستعادة.
-
-## موقع البيانات وتوقيت النسخة
-
-عندما تكون بيانات التطبيق خارج مساره المعتاد استخدم `--data-dir` في أمر الحفظ فقط وحدد المجلد الذي يحتوي على `stations.json`. تُحفَظ نسخة هذا المصدر بدل مجلد البيانات الافتراضي وتُستعاد داخل `coverage-lab/data`. لا يجري تنزيل بيانات من محطات جديدة.
-
-```sh
-node tools/backup.mjs save /mnt/backup/coverage-002 --encrypted --data-dir /mnt/private/coverage-data
-node tools/backup.mjs verify /mnt/backup/coverage-002 --encrypted
-```
-
-تُنسخ قواعد المحطات بالتتابع عبر واجهة SQLite للنسخ الحي. قد لا تتضمن النسخة آخر دفعة لم تُحفَظ. لا تفترض تطابق لحظة كل ملف عند استمرار التسجيل. إذا توقفت العملية قبل اكتمالها، اختر مجلدًا جديدًا للمحاولة التالية. يجري التحقق من النسخة بعد كل عملية حفظ ناجحة. يبقى حذف النسخ القديمة قرارًا يدويًا.
+- Use your own paths. Type a long, unique passphrase of at least 12 characters in the hidden prompt, and keep it in a password manager: there's no recovery key.
+- The folder holds an encrypted index, `manifest.clb`, and `part-*.clb` files. Move it as a whole. File names are hidden; the number and rough size of files aren't.
+- Everything is checked before the restore folder is made. Restored files are **not encrypted**. Check `DATA_DIR` in the restored `.env` before starting, so it doesn't point at the original recordings, and never run two recorders on one data folder.
+- `.secrets`, locks, temporary files and packages are left out. `.env` and `access.json` are included, so keep every backup private.
 
 ## Plain snapshots and recovery
 

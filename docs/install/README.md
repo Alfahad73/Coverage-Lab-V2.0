@@ -1,7 +1,5 @@
 # Install
 
-[العربية](README-AR.md)
-
 Pick the guide for your machine. Every method runs the same program and keeps its data on that machine.
 
 | Guide | Use it when | You need |

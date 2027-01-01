@@ -1,6 +1,6 @@
 # Raspberry Pi
 
-[All guides](README.md) · [العربية](raspberry-pi-AR.md)
+[All guides](README.md)
 
 ## Before you start
 

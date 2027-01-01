@@ -1,14 +1,12 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
-<title>هل تكرر تغيّر المدى؟ | تقرير الاتجاهات</title>
-<!-- __OFL__ -->
+<title>Did the range change repeat? | Direction report</title>
 <style>
-@font-face{font-family:arab;src:url(data:font/woff2;base64,__ARABIC_FONT__) format('woff2');font-weight:100 900}
-*{box-sizing:border-box}body{margin:0;font:16px/1.65 arab,Arial,sans-serif;background:#eef3f6;color:#122f42;--sea:#006c65;--hot:#aa431d;--line:#d7e2e7}main{max-width:1150px;margin:24px auto;padding:0 18px}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 Inter,"Segoe UI",Arial,sans-serif;background:#eef3f6;color:#122f42;--sea:#006c65;--hot:#aa431d;--line:#d7e2e7}main{max-width:1150px;margin:24px auto;padding:0 18px}
 button,select{font:inherit;color:inherit;cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #c97612;outline-offset:2px}h1,h2,p{margin:0}h1{font-size:clamp(26px,3.3vw,39px);line-height:1.38}h2{font-size:21px;line-height:1.5}small,.note,.headrow{font-size:14px;color:#4e6877}
 header{background:#102e42;color:#fff;border-radius:19px 19px 0 0;padding:24px 30px 19px}
 .top,.title,.actions,footer,.legend{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
@@ -21,12 +19,12 @@ label{font-weight:650}select{padding:6px 10px;border:1px solid #a1bcc4;border-ra
 .grid{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin:16px 0}
 article,.method{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
 .legend{justify-content:flex-start;gap:6px 18px;font-size:14px;margin-top:8px}
-.legend span::before{display:inline-block;vertical-align:middle;content:"";height:9px;width:12px;margin-left:6px;background:currentColor;border-radius:2px}
+.legend span::before{display:inline-block;vertical-align:middle;content:"";height:9px;width:12px;margin-right:6px;background:currentColor;border-radius:2px}
 .up{color:var(--sea)}.down{color:var(--hot)}.mixed{color:#3e5a73}.few{color:#63778a}
 .chart{margin-top:15px}.row,.headrow{display:grid;grid-template-columns:100px minmax(40px,1fr) 65px 55px;gap:5px;align-items:center;text-align:center;min-width:0}.headrow{margin:0 0 6px;padding:0 8px}
 .row{border:0;background:transparent;border-bottom:1px solid #e6edef;width:100%;padding:9px 8px;min-height:48px}
-.row:hover{background:#f1f6fa}.row[aria-pressed=true]{background:#e2f4f1;border-radius:8px;box-shadow:inset -4px 0 var(--sea);font-weight:700}.row:first-child{border-top:1px solid var(--line)}
-.row span:first-child,.headrow span:first-child{text-align:right}
+.row:hover{background:#f1f6fa}.row[aria-pressed=true]{background:#e2f4f1;border-radius:8px;box-shadow:inset 4px 0 var(--sea);font-weight:700}.row:first-child{border-top:1px solid var(--line)}
+.row span:first-child,.headrow span:first-child{text-align:left}
 .track{height:17px;position:relative;direction:ltr;background:#f0f3f6;border-radius:4px}.track::after{content:"";position:absolute;top:-4px;bottom:-4px;left:50%;width:1px;background:#74909d}
 .track i{position:absolute;top:0;height:100%;background:currentColor;border-radius:3px}.axis{display:flex;justify-content:space-between;direction:ltr;font:13px Arial;grid-column:2}.scale{margin-top:10px}.tip{margin-top:12px}
 #insight{background:#eaf3f6;border-radius:10px;padding:10px 14px;margin:12px 0 14px;min-height:68px;line-height:1.6}
@@ -42,49 +40,49 @@ footer{padding:12px 2px}button[hidden],[hidden]{display:none}
 </head>
 <body><main>
 <header>
-<div class="top"><div class="id">تحليل مستقل لبيانات <bdi>Coverage Lab 1.0</bdi></div><div id="tag"></div></div>
-<div class="title"><h1>هل تكرّر تغيّر المدى بعد التعديل؟</h1><button class="print" onclick="window.print()">طباعة التقرير</button></div>
+<div class="top"><div class="id">Independent analysis of Coverage Lab data</div><div id="tag"></div></div>
+<div class="title"><h1>Did the range change repeat after the change?</h1><button class="print" onclick="window.print()">Print report</button></div>
 <div class="periods" id="dates"></div></header>
 <div class="actions">
-<label>ارتفاع الطائرات
-<select id="band"><option value="0">جميع الارتفاعات</option><option value="1" selected>أقل من 10,000 قدم</option><option value="2">من 10,000 إلى أقل من 30,000 قدم</option><option value="3">30,000 قدم فأكثر</option></select>
+<label>Aircraft altitude
+<select id="band"><option value="0">All altitudes</option><option value="1" selected>Below 10,000 ft</option><option value="2">10,000 to below 30,000 ft</option><option value="3">30,000 ft and above</option></select>
 </label>
-<span>ست مقارنات • أربع ساعات لكل فترة • التوقيت <bdi>UTC</bdi></span></div>
+<span>Six comparisons • four hours each • times in <bdi>UTC</bdi></span></div>
 <p id="warn" class="warning" hidden></p>
 <div class="grid">
 <article>
-<h2>فرق المدى حسب الاتجاه</h2>
-<p class="note">وسيط الفروق بين الفترات الصالحة بالكيلومتر. الصفر في الوسط.</p>
-<div class="legend"><span class="up">زيادة متكررة</span><span class="down">تراجع متكرر</span><span class="mixed">غير حاسم أو ناقص</span></div>
+<h2>Range difference by direction</h2>
+<p class="note">Median difference across usable periods, in km. Zero is in the middle.</p>
+<div class="legend"><span class="up">Repeated gain</span><span class="down">Repeated loss</span><span class="mixed">Inconclusive or incomplete</span></div>
 <div class="chart">
-<div class="headrow"><span>الاتجاه</span><span>بعد − قبل</span><span>كم</span><span>صالح</span></div>
+<div class="headrow"><span>Direction</span><span>After − before</span><span>km</span><span>Usable</span></div>
 <div id="bars"></div>
 <div class="headrow scale"><div class="axis" id="axis"></div></div></div>
-<p class="note tip">اختر اتجاهًا لعرض الفترات الست. تعني الشرطة أن البيانات غير كافية.</p>
+<p class="note tip">Select a direction to see its six periods. A dash means too little data.</p>
 </article>
 <article>
 <div aria-live="polite"><h2 id="direction"></h2><p id="insight"></p></div>
-<table aria-label="المدى قبل التعديل وبعده بالكيلومتر"><thead><tr><th>الساعات</th><th>قبل</th><th>بعد</th><th>فرق كم</th><th>شرائح</th></tr></thead><tbody id="detail"></tbody></table>
-<p class="note tip">يبدأ كل صف في الساعة نفسها من يومَي المقارنة. تعني «شرائح» عدد الأجزاء الزاوية المشتركة من أصل 9. تُقرَّب القيم بعد الحساب.</p>
-<p class="note" style="margin-top:8px">نعدّ التغيّر متكررًا عند فرق 20 كم أو أكثر في 4 فترات على الأقل من أصل 6، دون فرق مماثل في الاتجاه المعاكس. هذه قاعدة استكشافية، وقد تختلف حركة الطيران.</p>
+<table aria-label="Range before and after the change, in km"><thead><tr><th>Hours</th><th>Before</th><th>After</th><th>Diff. km</th><th>Slices</th></tr></thead><tbody id="detail"></tbody></table>
+<p class="note tip">Each row starts at the same hour on both days. "Slices" is how many of the 9 angle slices both sides share. Values are rounded after the calculation.</p>
+<p class="note" style="margin-top:8px">A change counts as repeated when it is 20 km or more in at least 4 of 6 periods, with none that large the other way. This is a screening rule, and air traffic can differ.</p>
 </article>
 </div>
-<details class="method" open><summary>كيف حُسبت النتيجة؟</summary>
-<div><p>نبدأ أول ساعة كاملة تلي العلامة ونفحص 24 ساعة. نقارنها بالساعات نفسها قبل يومين أو أسبوع حسب الاختيار. في كل فترة نطلب 24 كتلة من عشر دقائق لكل جانب، وبنسبة نجاح لا تقل عن 95٪ من محاولات القراءة المسجّلة في كل كتلة. قد تفوتنا انقطاعات قصيرة.</p><p>نحتاج 20 موضعًا على الأقل في كل شريحة من 5 درجات على الجانبين، وخمس شرائح مشتركة على الأقل. نحسب وسيط مدى 99.5٪ للشرائح نفسها على كل جانب ثم نطرح. المدى تقديري في خلايا عرضها 10 كم. لا تعني النتيجة أن الهوائي وحده سبّب الفرق.</p></div>
+<details class="method" open><summary>How was this calculated?</summary>
+<div><p>It starts at the first full hour after the marker and covers 24 hours, compared with the same hours two days or a week earlier. Each period needs 24 ten-minute blocks on each side, with at least 95% of the recorded readings successful in every block. Short interruptions can be missed.</p><p>Each 5-degree slice needs at least 20 positions on both sides, and at least five slices must be shared. The median 99.5% reach of the same slices is subtracted. Range is estimated in 10 km cells. The result does not prove that the antenna alone caused the difference.</p></div>
 </details>
-<footer class="note"><span>تقرير محلي ثابت • دون أسماء المحطات أو الطائرات</span><span>نتائج مستقلة عن أحكام صفحة <bdi>Compare</bdi></span></footer>
+<footer class="note"><span>Static local report • no station or aircraft names</span><span>Independent of the Compare page</span></footer>
 </main>
 <script id="report" type="application/json">__REPORT_DATA__</script>
 <script>
 const d=JSON.parse(document.getElementById('report').textContent);
 const el=id=>document.getElementById(id);
-const names=['الشمال','الشمال الشرقي','الشرق','الجنوب الشرقي','الجنوب','الجنوب الغربي','الغرب','الشمال الغربي'];
+const names=['North','North-east','East','South-east','South','South-west','West','North-west'];
 const compass=['N','NE','E','SE','S','SW','W','NW'];
 const date=t=>new Date(t*1000).toISOString().slice(0,16).replace('T',' ');
 const pairText=(label,t)=>'<span>'+label+' <bdi>'+date(t)+'</bdi></span>';
-el('dates').innerHTML=pairText('وقت العلامة',d.at)+pairText('بداية «قبل»',d.before)+pairText('بداية «بعد»',d.after);
-el('tag').textContent=d.demo?'مثال من محطة افتراضية':'سجلّ محطة محلية';
-if(d.other){el('warn').hidden=false;el('warn').textContent='عدد العلامات الأخرى بين بداية المقارنة ونهايتها هو '+d.other+'. راجعها في Markers قبل نسبة الفرق إلى التعديل وحده.'}
+el('dates').innerHTML=pairText('Marker',d.at)+pairText('Before from',d.before)+pairText('After from',d.after);
+el('tag').textContent=d.demo?'Example from a demo station':'Local station history';
+if(d.other){el('warn').hidden=false;el('warn').textContent='Other markers during the comparison: '+d.other+'. Check them in Markers before crediting this change alone.'}
 function signed(v){if(v==null)return '—';const n=Math.round(Math.abs(v));return !n?'0':(v>0?'+':'−')+n}
 let dir=0;
 function render(changeBand){
@@ -102,16 +100,16 @@ function render(changeBand){
     el('bars').append(btn);
   });
   const s=group[dir];
-  el('direction').innerHTML='تفاصيل '+names[dir]+' <bdi>· '+compass[dir]+'</bdi>';
+  el('direction').innerHTML=names[dir]+' <bdi>· '+compass[dir]+'</bdi>';
   el('insight').className=s.status;
-  const words={few:'البيانات غير كافية للحكم. عدد الفترات الصالحة '+s.count+' من أصل 6.',mixed:'لا يوجد فرق متكرر بالمقدار المحدد. فترات الزيادة الكبيرة '+s.plus+'، وفترات التراجع الكبير '+s.minus+'.',up:'زاد المدى بمقدار 20 كم على الأقل في '+s.plus+' من أصل 6 فترات.',down:'تراجع المدى بمقدار 20 كم على الأقل في '+s.minus+' من أصل 6 فترات.'};
+  const words={few:'Not enough data to judge: '+s.count+' of 6 periods are usable.',mixed:'No repeated difference of that size. Large gains: '+s.plus+', large losses: '+s.minus+'.',up:'Range grew by at least 20 km in '+s.plus+' of 6 periods.',down:'Range fell by at least 20 km in '+s.minus+' of 6 periods.'};
   el('insight').textContent=words[s.status];
   el('detail').innerHTML=s.pairs.map((p,i)=>{
     const t=d.after+i*14400;
     const hours=date(t).slice(-5)+'–'+date(t+14400).slice(-5);
     let cells;
-    if(p.why==='sample')cells='<td colspan="3">عينة صغيرة</td><td>'+p.n+'</td>';
-    else if(p.why==='gaps')cells='<td colspan="4">نقص في السجل أو القراءات</td>';
+    if(p.why==='sample')cells='<td colspan="3">Small sample</td><td>'+p.n+'</td>';
+    else if(p.why==='gaps')cells='<td colspan="4">Gaps in the history or readings</td>';
     else cells='<td>'+Math.round(p.before)+'</td><td>'+Math.round(p.after)+'</td><td class="'+(p.diff>=d.threshold?'up':p.diff<=-d.threshold?'down':'mixed')+'"><bdi>'+signed(p.diff)+'</bdi></td><td>'+p.n+'</td>';
     return '<tr><td>'+hours+'</td>'+cells+'</tr>';
   }).join('');

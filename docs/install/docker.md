@@ -1,6 +1,6 @@
 # Docker
 
-[All guides](README.md) · [العربية](docker-AR.md)
+[All guides](README.md)
 
 One image recipe for 64-bit Intel/AMD and 64-bit ARM: Linux, a Raspberry Pi with a 64-bit system, a NAS, or Docker Desktop on Windows and macOS.
 

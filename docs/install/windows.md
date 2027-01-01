@@ -1,6 +1,6 @@
 # Windows 10 and 11
 
-[All guides](README.md) · [العربية](windows-AR.md)
+[All guides](README.md)
 
 ## Before you start
 

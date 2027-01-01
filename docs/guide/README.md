@@ -2,7 +2,7 @@
 
 What each page shows, why it's useful, and how to control it. Every picture comes from the running program with its two fictional demo stations.
 
-[العربية](README-AR.md) · [Back to the project](../../README.md)
+[Back to the project](../../README.md)
 
 ## On every page
 

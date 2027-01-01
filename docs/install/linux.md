@@ -1,6 +1,6 @@
 # Linux
 
-[All guides](README.md) · [العربية](linux-AR.md)
+[All guides](README.md)
 
 For 64-bit Intel, AMD or ARM systems such as Debian, Ubuntu, Fedora and Arch. On a Pi, read the [Raspberry Pi guide](raspberry-pi.md) first.
 

@@ -10,7 +10,7 @@ export const median = values => {
 };
 
 export function windows(at, days) {
-  if (!Number.isSafeInteger(at) || at <= 0 || ![2, 7].includes(days)) throw Error('تاريخ أو فاصل زمني غير صالح');
+  if (!Number.isSafeInteger(at) || at <= 0 || ![2, 7].includes(days)) throw Error('Invalid date or interval');
   const after = (Math.floor(at/3600)+1)*3600;
   return [after-days*DAY, after].map(start => Array.from({length:6}, (_,i)=> start+i*SPAN));
 }
@@ -56,7 +56,7 @@ export function summary(pairs) {
 }
 
 export function analyze(before, after) {
-  if(before.length!==6 || after.length!==6) throw Error('نحتاج ست فترات لكل جانب');
+  if(before.length!==6 || after.length!==6) throw Error('Six periods are needed on each side');
   return BANDS.map(band=>Array.from({length:8},(_,dir)=>
     summary(before.map((a,i)=>compare(a,after[i],band,dir)))));
 }
