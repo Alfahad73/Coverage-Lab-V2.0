@@ -240,6 +240,27 @@ type Trail = {
   source: string;
   gap: number;
 };
+const TRAIL_MAX = 100000;
+type Drawn = { trail: Trail[]; trailStep: number; drawn: Map<string, Trail> };
+/** Whether a fix is far enough in time from the last one drawn for its aircraft. A fix after a gap always is. */
+function drawable(s: Drawn, p: Trail): boolean {
+  const last = s.drawn.get(p.id);
+  if (last && last.gap === p.gap && p.t >= last.t && p.t - last.t < s.trailStep) return false;
+  s.drawn.set(p.id, p);
+  return true;
+}
+/** Too many fixes to draw: keep fewer per aircraft. Dots last 5 s in the replay, so 4 s still moves without blinking. */
+function thin(s: Drawn): void {
+  while (s.trail.length > TRAIL_MAX / 2) {
+    if (s.trailStep >= 4) {
+      if (s.trail.length > TRAIL_MAX) throw Error("REPLAY_LIMIT");
+      return;
+    }
+    s.trailStep = s.trailStep ? s.trailStep * 2 : 2;
+    s.drawn.clear();
+    s.trail = s.trail.filter((p) => drawable(s, p));
+  }
+}
 type GainBin = { value: Bin; near: Bin; far: Bin; dirs: Bin[]; heights: Bin[]; seconds: number };
 const bins = (n: number) => Array.from({ length: n }, () => new Bin());
 function station(q: StudyQuery) {
@@ -254,6 +275,9 @@ function station(q: StudyQuery) {
     byGain: new Map<string, GainBin>(),
     grid: new Map<string, Tile>(),
     trail: [] as Trail[],
+    /** Seconds between drawn fixes of one aircraft: 0 keeps them all, more once the period is busy. */
+    trailStep: 0,
+    drawn: new Map<string, Trail>(),
     seen: new Map<number, number>(),
     sourceAt: 0,
     timing: new FeedTiming(),
@@ -501,8 +525,9 @@ export function study(streams: Iterable<Frame>[], q: StudyQuery, origins: (LatLo
       }
       const token = q.private ? "" : id.toString(16).padStart(6, "0").toUpperCase();
       if (q.replay && !q.private && (geographic || index === 0)) {
-        s.trail.push({ id: token, call: p[8], altitudeType: p[10] ?? 'unknown', t: pt, x, y, ft: h, rssi: r, source: p[9], gap: s.gaps.length });
-        if (s.trail.length > 100000) throw Error("REPLAY_LIMIT");
+        const fix: Trail = { id: token, call: p[8], altitudeType: p[10] ?? 'unknown', t: pt, x, y, ft: h, rssi: r, source: p[9], gap: s.gaps.length };
+        if (drawable(s, fix)) s.trail.push(fix);
+        if (s.trail.length > TRAIL_MAX) thin(s);
       }
       if (!eligible) continue;
       const per = s.perAircraft.get(id) ?? { last: 0, good: 0, n: 0 };
@@ -592,6 +617,7 @@ export function study(streams: Iterable<Frame>[], q: StudyQuery, origins: (LatLo
       sources: Object.fromEntries(s.sources),
       tiles: tiles(s.grid).map((t) => ({ ...t, shared: (owners.get(t.x + "/" + t.y) ?? 0) > 1 })),
       trail: s.trail,
+      trailStep: s.trailStep,
       extra: s.extra,
       shared: s.shared.size,
       only: [...all.values()].filter((set) => set.size === 1 && set.has(i)).length,

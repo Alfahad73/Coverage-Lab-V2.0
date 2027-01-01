@@ -1,0 +1,13 @@
+# Opens the page to other devices on your network, over HTTPS with the owner password.
+#
+#   docker compose -f compose.yaml -f compose.lan.yaml up -d --build
+#
+# First name the receivers that may be added, in .env: CL_RECEIVER_HOSTS=192.0.2.10,192.0.2.11
+# Then open https://<this machine's IP>:8505/. The certificate is made on the first start, so the
+# browser warns once. Never forward this port to the internet. Needs Docker Compose 2.24 or later.
+services:
+  coverage-lab:
+    environment:
+      CL_LAN: "1"
+    ports: !override
+      - "8505:8505"

@@ -230,6 +230,7 @@ export function Geographic({ data, names, replay = false }: { data: Result; name
     ...(overview?.sites ?? []).flatMap((s) => s.events.map((e) => ({ at: e.start, title: e.kind }))),
   ].filter((m) => m.at >= data.from && m.at < data.to);
   const actual = data.sites[0]!;
+  const step = Math.max(0, ...data.sites.map((s) => s.trailStep ?? 0));
   const name = t("Measured positions", "المواضع المرصودة", "Positions observées");
   const [pos, move] = useState([0, 0]);
   const drag = useRef<number[]>([]);
@@ -242,7 +243,8 @@ export function Geographic({ data, names, replay = false }: { data: Result; name
             "Drag to seek. Dots expire after 5 seconds. Gaps break paths.",
             "حرّك المؤشر. تختفي النقاط بعد 5 ثوانٍ وتقطع الفجوات المسارات.",
             "Faites glisser. Points valides 5 s, trajets interrompus aux lacunes.",
-          )}
+          ) +
+            (step > 0 ? " " + t(`Busy period: one fix per aircraft every ${step} s.`, `فترة مزدحمة: موقع واحد لكل طائرة كل ${step} ث.`, `Période chargée : un point par avion toutes les ${step} s.`) : "")}
         >
           <div className="playRow">
             <button

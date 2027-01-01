@@ -35,6 +35,10 @@ The state of every station at a glance: fresh feeds, aircraft in view, messages 
 - **Station name**: selects that station for every page.
 - **Manage**: opens Stations to add, pause or edit one.
 
+**Dark theme**: the moon button at the top, on every page.
+
+![Dark theme](images/fleet-dark.png)
+
 <a id="live"></a>
 
 ### Live coverage
@@ -127,6 +131,23 @@ The station in its real surroundings: terrain, satellite imagery, roads and buil
 - **Sight line**: checks the view to an aircraft and compares it with a raised antenna. Enter the antenna height first. It uses terrain only, not buildings.
 - **High detail (Esri)**: sharper imagery with your own ArcGIS key, kept in this browser.
 - **Quality**: lower it on an older computer.
+
+**The eight scenes**
+
+| | |
+|---|---|
+| Street<br>![Street](images/atlas-street.png) | Satellite<br>![Satellite](images/atlas-satellite.png) |
+| Hybrid<br>![Hybrid](images/atlas-hybrid.png) | Topographic<br>![Topographic](images/atlas-topo.png) |
+| 3D terrain<br>![3D terrain](images/atlas-terrain.png) | 3D buildings<br>![3D buildings](images/atlas-buildings.png) |
+| Coverage<br>![Coverage](images/atlas-coverage.png) | Cesium 3D<br>![Cesium 3D](images/atlas-globe.png) |
+
+**Before starting**: the page loads nothing until you press the button.
+
+![Start screen](images/atlas-start.png)
+
+**Sight line**: the result for one direction, with the terrain profile under the map.
+
+![Sight line](images/atlas-sightline.png)
 
 <a id="replay"></a>
 
@@ -384,6 +405,10 @@ Every receiver connected to this recorder, with its source, format, storage and 
 - **Pause**: stops recording without losing history.
 - **Archive**: stops a station and keeps its data.
 - **Remove demo stations**: deletes the two fictional stations and their data.
+
+**The add form**
+
+![Adding a station](images/stations-add.png)
 
 <a id="storage"></a>
 

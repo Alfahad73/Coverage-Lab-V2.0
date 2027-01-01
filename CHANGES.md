@@ -3,6 +3,8 @@
 ## 2.0.0
 
 - 3D map with real terrain, satellite imagery and buildings, started on demand, with reception layers, aircraft and line of sight.
+- Installers for Windows, Linux and Raspberry Pi, ready-made packages, a Docker setup with optional HTTPS access, and an install guide for each.
+- Flight replay opens for busy stations by drawing fewer fixes per aircraft.
 - One-step station adding, with help by receiver type and removable demo stations.
 - Geographic atlas with an offline 3D globe, satellite imagery and local building data.
 - Multi-station dashboards in English, Arabic and French.
@@ -41,7 +43,8 @@ Every file under `coverage-lab/src/fleet`, `coverage-lab/web/src/lab` and `tools
 - coverage-lab/web/src/App.tsx
 - coverage-lab/web/src/StationsPage.tsx
 - coverage-lab/web/src/main.tsx
-- coverage-lab/compose.fleet.yaml
+- coverage-lab/compose.lan.yaml
+- coverage-lab/docker/start.mjs
 - coverage-lab/docs/coverage-lab.service
 - coverage-lab/src/recorder-lock.ts
 - coverage-lab/src/server/access.ts

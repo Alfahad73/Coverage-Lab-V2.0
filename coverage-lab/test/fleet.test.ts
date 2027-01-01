@@ -119,6 +119,17 @@ describe("Fleet", () => {
     r.forEach((f) => f.points.forEach((p, i) => (i % 2 ? (p[9] = "mlat") : (p[1] -= 50))));
     expect(study([samples(), r], q).sites[0]!.total.ref.total).toBe(0);
   });
+  it("draws fewer fixes per aircraft in a busy period instead of refusing to open", () => {
+    const ids = Array.from({ length: 50 }, (_, i) => i);
+    const busy = Array.from({ length: 2400 }, (_, k) => {
+      const t = epoch + k;
+      return { ...frame(t), points: ids.map(() => frame(t).points[0]!).map((p, i) => Object.assign([...p], { 0: p[0] + i, 1: t }) as typeof p) };
+    });
+    const site = study([busy], { ...q, from: epoch, to: epoch + 2400, private: false }).sites[0]!;
+    expect(site.total.n).toBe(120000);
+    expect(site.trailStep).toBe(4);
+    expect(site.trail.length).toBe(30000);
+  });
   it("keeps gaps visible in replay and prevents track export in privacy mode", () => {
     const one = study([[frame(), frame(epoch + 70)]], { ...q, private: false });
     expect(one.sites[0]!.gaps.length).toBe(1);

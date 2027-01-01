@@ -24,7 +24,7 @@ npm run typecheck
 
 - **No real locations or addresses.** Examples, tests, screenshots and docs use public landmarks (the tests use Greenwich) and documentation addresses (`192.0.2.x`), never a real station's position or IP. Screenshots come from the demo stations.
 - **Readable for everyone, colour blind included.** Marks and edges have a contrast of 3:1 or more against what's behind them, and colour is never the only cue: a label, a pattern or a shape goes with it. Light and dark themes are each chosen, not flipped.
-- **Read-only and local.** It never writes to the receiver, sends nothing anywhere, and the page loads nothing from the internet.
+- **Read-only and local.** It never writes to the receiver, and the page contacts nothing until the user starts the 3D map.
 - **Works with any receiver,** whatever network, if any, it feeds.
 
 ## Sign-off

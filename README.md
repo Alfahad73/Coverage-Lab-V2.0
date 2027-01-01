@@ -2,9 +2,9 @@
 
 A local dashboard that records and analyses the coverage of your ADS-B stations over time, in English, Arabic and French. It only reads from the receiver, and your data stays on your machine.
 
-[العربية](README-AR.md) · [Page guide](docs/guide/README.md) · [Changes](CHANGES.md) · [Atlas](tools/Atlas.md) · [Backup](tools/Backup.md) · [Install and containers](tools/Distribution.md)
+[العربية](README-AR.md) · [Page guide](docs/guide/README.md) · [Changes](CHANGES.md) · [Atlas](tools/Atlas.md) · [Backup](tools/Backup.md) · [Install](docs/install/README.md)
 
-![Live coverage](coverage-lab/docs/images/live.png)
+![Live coverage](docs/guide/images/live.png)
 
 ## Features
 
@@ -17,13 +17,24 @@ A local dashboard that records and analyses the coverage of your ADS-B stations 
 
 ## Install
 
-Node.js 22.18 or later:
+| System | Guide | In short |
+|---|---|---|
+| Windows 10/11 | [windows.md](docs/install/windows.md) | Install Node.js, open `Install-Coverage-Lab.cmd`, then `Start-Coverage-Lab.cmd` |
+| Linux, 64-bit | [linux.md](docs/install/linux.md) | `sh install.sh` |
+| Raspberry Pi, 64-bit | [raspberry-pi.md](docs/install/raspberry-pi.md) | `sh install.sh --service` |
+| Docker | [docker.md](docs/install/docker.md) | `cd coverage-lab && docker compose up -d --build` |
 
-```sh
-node tools/setup.mjs
-```
+Then open http://127.0.0.1:8505/. What each one needs, including programs and libraries, is in the [install overview](docs/install/README.md).
 
-On Windows, open `Start-Coverage-Lab.cmd`. On Linux, run `npm start` in `coverage-lab`. Then open http://127.0.0.1:8505/ and add your receiver on the Stations page.
+## Screenshots
+
+From the running program with its demo stations. Every page is explained, with its controls and options, in the [page guide](docs/guide/README.md).
+
+| | |
+|---|---|
+| Fleet overview<br>![Fleet overview](docs/guide/images/fleet.png) | 3D map with live aircraft<br>![3D map](docs/guide/images/atlas-aircraft.png) |
+| Timeline<br>![Timeline](docs/guide/images/timeline.png) | Coverage map<br>![Coverage map](docs/guide/images/map.png) |
+| Compare<br>![Compare](docs/guide/images/compare.png) | Reports<br>![Reports](docs/guide/images/reports.png) |
 
 ## Add your stations
 
@@ -42,7 +53,9 @@ The free imagery has 10-metre pixels. For sharp close-ups, enter your own [ArcGI
 | `coverage-lab/` | The recorder, its API and the web interface |
 | `tools/` | Setup, health check, backup and map preparation |
 | `output/sector-report/` | Standalone before/after sector report |
-| `control.mjs`, `*.cmd` | Start, stop and check the recorder |
+| `docs/` | Install guides and the page guide |
+| `install.sh`, `run.sh` | Install and run on Linux and Raspberry Pi |
+| `control.mjs`, `*.cmd` | Install, start, stop and check on Windows |
 
 ## Tests
 

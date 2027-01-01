@@ -1,0 +1,113 @@
+name: Packages
+
+# Builds the ready-made packages and tries each install method on a real machine of its kind.
+# A version tag also makes a draft release with the files attached; publishing it stays a manual step.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: coverage-lab/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: coverage-lab
+      - run: node tools/package.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: release/
+          retention-days: 14
+
+  linux:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: linux-x64 }
+          - { os: ubuntu-24.04-arm, target: linux-arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: packages }
+      - name: Install without Node.js and start
+        run: |
+          sha256sum -c --ignore-missing SHA256SUMS.txt
+          tar xzf wingbits-coverage-lab-*-${{ matrix.target }}.tar.gz
+          cd wingbits-coverage-lab-*-${{ matrix.target }}
+          env -i HOME="$HOME" PATH=/usr/bin:/bin sh -c '! command -v node' || sudo rm -f /usr/bin/node
+          env -i HOME="$HOME" PATH=/usr/bin:/bin sh install.sh --yes
+          env -i HOME="$HOME" PATH=/usr/bin:/bin sh run.sh > run.log 2>&1 &
+          sleep 8
+          curl -fsS http://127.0.0.1:8505/api/stations
+          curl -fsS http://127.0.0.1:8505/ | grep -q "<html"
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: packages }
+      - name: Install and start
+        shell: pwsh
+        run: |
+          Expand-Archive (Get-Item wingbits-coverage-lab-*-windows-x64.zip) .
+          cd (Get-Item wingbits-coverage-lab-*-windows-x64 | Where-Object PSIsContainer)
+          "" | cmd /c "Install-Coverage-Lab.cmd --yes"
+          if ($LASTEXITCODE) { exit 1 }
+          node control.mjs start
+          if ($LASTEXITCODE) { Get-Content coverage-lab/data/session.log; exit 1 }
+          Invoke-RestMethod http://127.0.0.1:8505/api/stations
+          node control.mjs stop
+
+  docker:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run: { working-directory: coverage-lab }
+    steps:
+      - uses: actions/checkout@v4
+      - name: This machine only
+        run: |
+          docker compose up -d --build
+          sleep 12
+          test "$(docker compose exec coverage-lab cat /data/initial-password | wc -c)" -gt 20
+          curl -fsS http://127.0.0.1:8505/api/access/status
+          docker compose down
+      - name: Local network over HTTPS
+        run: |
+          docker compose -f compose.yaml -f compose.lan.yaml up -d
+          sleep 12
+          curl -fsSk "https://$(hostname -I | cut -d' ' -f1):8505/api/access/status"
+          curl -fsSk -o /dev/null "https://$(hostname -I | cut -d' ' -f1):8505/"
+          docker compose logs
+          docker compose -f compose.yaml -f compose.lan.yaml down
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, linux, windows, docker]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: packages }
+      - run: gh release create "$GITHUB_REF_NAME" --draft --title "Wingbits Coverage Lab $GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" *.zip *.tar.gz SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
