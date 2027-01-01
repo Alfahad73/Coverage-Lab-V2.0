@@ -601,12 +601,18 @@
 .stage:has(> .stageMap) .stageNote.top {
   bottom: auto;
 }
-.stage .maplibregl-ctrl-attrib,
-.stage .maplibregl-ctrl-attrib a {
+.stage .stageMap .maplibregl-ctrl.maplibregl-ctrl-attrib {
   background: var(--surface);
   color: var(--sub);
 }
-.stage .maplibregl-ctrl-scale {
+.stage .stageMap .maplibregl-ctrl-attrib a {
+  background: none;
+  color: inherit;
+}
+:root[data-theme="dark"] .stage .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+.stage .stageMap .maplibregl-ctrl-scale {
   background: var(--surface);
   color: var(--ink);
   border-color: var(--sub);

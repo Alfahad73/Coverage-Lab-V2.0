@@ -50,7 +50,7 @@ export default function RealMap({ layers, extent, onSpot, onPlane, loc, photo }:
     const m = new GLMap({
       container: box.current!,
       bounds: [world(loc, -edge, -edge), world(loc, edge, edge)],
-      fitBoundsOptions: { padding: 14 },
+      fitBoundsOptions: { padding: { top: 30, bottom: 18, left: 14, right: 14 } },
       minZoom: 2,
       maxZoom: 13,
       dragRotate: false,

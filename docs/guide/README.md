@@ -101,6 +101,10 @@ Recorded positions on a 10 km grid around the station. It opens as a plain drawi
 
 ![Coverage map](images/map.png)
 
+The same cells over satellite imagery:
+
+![Coverage on a real map](images/map-real.png)
+
 **Why it matters.** Compares stations cell by cell and shows where only one of them hears traffic.
 
 **Controls**
@@ -161,6 +165,10 @@ The station in its real surroundings: terrain, satellite imagery, roads and buil
 Recorded flights played back over the chosen period, for one or more stations.
 
 ![Flight replay](images/replay.png)
+
+The same moment on a real map:
+
+![Flight replay on a real map](images/replay-real.png)
 
 **Why it matters.** Shows where tracks start, break and end, and separates a reception gap from a recording gap.
 

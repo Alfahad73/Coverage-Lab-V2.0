@@ -31,7 +31,7 @@ export const lightPaint: Paint = {
   heat: ["#cfeae5", "#a6d9d2", "#78c5bc", "#45ada3", "#15827a", "#0a746d", "#055049"],
   series: ["#0a8f80", "#d97706", "#2f6fd0", "#d1477a", "#7c4fd0", "#5a9216", "#1496b8", "#b8492a", "#6d7fa8", "#a98500", "#a82a70", "#4c8f84"],
   mark: "#d4700f",
-  accent: "#007e76",
+  accent: "#00756d",
   land: "#9db08f",
   good: "#0a8f80",
   fair: "#d99a1c",

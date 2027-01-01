@@ -24,6 +24,7 @@ export function Home() {
     rows.flatMap(({ a, s }) => (s?.events ?? []).filter((e) => e.start >= since || (e.end ?? 0) >= since).map((e) => ({ station: a.id, e }))),
   );
   const stationName = (id: string) => apart(list.stations.find((s) => s.id === id)?.name ?? "—");
+  const everyone = total === 2 ? "Both" : "All " + total;
   const sole = total === 1 ? apart(rows[0]!.a.name) : "";
   return (
     <>
@@ -34,11 +35,11 @@ export function Home() {
             : !need.length
               ? sole
                 ? t(`${sole} is working normally`, `${sole} تعمل بشكل طبيعي`, `${sole} fonctionne normalement`)
-                : t(`All ${total} stations are working normally`, `كل المحطات (${total}) تعمل بشكل طبيعي`, `Les ${total} stations fonctionnent normalement`)
+                : t(`${everyone} stations are working normally`, `كل المحطات (${total}) تعمل بشكل طبيعي`, `Les ${total} stations fonctionnent normalement`)
               : sole
                 ? t(`${sole} needs your attention`, `${sole} تحتاج إلى انتباهك`, `${sole} demande votre attention`)
                 : fine === 0
-                  ? t(`All ${total} stations need your attention`, `كل المحطات (${total}) تحتاج إلى انتباهك`, `Les ${total} stations demandent votre attention`)
+                  ? t(`${everyone} stations need your attention`, `كل المحطات (${total}) تحتاج إلى انتباهك`, `Les ${total} stations demandent votre attention`)
                   : t(
                       `${n(need.length)} of ${total} stations ${need.length === 1 ? "needs" : "need"} your attention`,
                       `${n(need.length)} من ${total} محطات تحتاج إلى انتباهك`,
