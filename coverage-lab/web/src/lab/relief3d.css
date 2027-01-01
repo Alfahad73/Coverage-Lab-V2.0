@@ -1,0 +1,67 @@
+.reliefStart {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 54px 20px;
+  text-align: center;
+  border-radius: 13px;
+  border: 1px solid #849ba843;
+  background: linear-gradient(#5d9bd426, #c9b48a26);
+}
+.reliefStart svg:first-child {
+  color: #0a897e;
+}
+.reliefStart p,
+.reliefStart small {
+  margin: 0;
+  max-width: 62ch;
+  line-height: 1.65;
+}
+.reliefTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 12px;
+}
+.reliefTools label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+.reliefTools input[type="range"] {
+  width: 90px;
+  accent-color: #0a897e;
+}
+.reliefView {
+  height: clamp(440px, 68vh, 860px);
+}
+.reliefView .sitePin i {
+  background: #ff5a3d;
+}
+.reliefNote {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  left: 12px;
+  max-width: min(300px, 72%);
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #f3fafc;
+  background: #102837e8;
+}
+.reliefNote.pick {
+  top: auto;
+  bottom: 44px;
+}
+.reliefView .maplibregl-ctrl-top-right {
+  z-index: 2;
+}
+.reliefView .maplibregl-ctrl-group button {
+  background-color: #fff;
+}

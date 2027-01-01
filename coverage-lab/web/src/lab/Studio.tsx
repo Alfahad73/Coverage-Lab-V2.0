@@ -1,5 +1,5 @@
 import { setSharePreference } from "./privacy.ts";
-import { lazy, Suspense, useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   Radar,
   Activity,
@@ -76,14 +76,7 @@ import "./fleet.css";
 import { HardDrive, Globe2 } from "lucide-react";
 import { Storage } from "./Storage.tsx";
 import "./field.css";
-const Scene = lazy(() => import("./Atlas.tsx"));
-function Atlas() {
-  return (
-    <Suspense fallback={<div className="panel">…</div>}>
-      <Scene />
-    </Suspense>
-  );
-}
+import { GeoPage } from "./GeoPage.tsx";
 const nav = {
   fleet: LayoutDashboard,
   live: Radar,
@@ -113,7 +106,7 @@ const nav = {
 const views = {
   fleet: Fleet,
   map: Lab,
-  atlas: Atlas,
+  atlas: GeoPage,
   storage: Storage,
   replay: Lab,
   direction: Lab,

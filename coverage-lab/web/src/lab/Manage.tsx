@@ -286,6 +286,10 @@ export function Stations() {
   const [target, set] = useState<api.StationRow | "new" | null>(null);
   const [addr, address] = useState(""),
     [test, show] = useState<api.TestResult | null>(null);
+  const [lat, setLat] = useState(""),
+    [lon, setLon] = useState("");
+  // Latitude and longitude only make sense together.
+  const pair = !!(lat || lon);
   const current = target && target !== "new" ? target : null;
   const add = t("Add station", "إضافة محطة", "Ajouter une station"),
     edit = t("Edit", "تعديل", "Modifier"),
@@ -294,6 +298,8 @@ export function Stations() {
     set(st);
     address(st === "new" ? "" : st.feeds[0]!.address);
     show(null);
+    setLat("");
+    setLon("");
     window.scrollTo(0, 0);
   };
   return (
@@ -318,11 +324,28 @@ export function Stations() {
             className="form"
             onSubmit={(e) => {
               e.preventDefault();
-              const name = String(new FormData(e.currentTarget).get("name")).trim();
+              const data = new FormData(e.currentTarget),
+                field = (k: string) => String(data.get(k) ?? "").trim();
+              const name = field("name"),
+                site = { lat: field("lat"), lon: field("lon"), height: field("height"), mode: "unknown" };
               void run(
                 async () => {
                   if (!current) {
                     const added = await api.addStation({ name, address: addr.trim() });
+                    // Selecting redraws this page, so the location is saved first.
+                    if (site.lat || site.height) {
+                      const r = await fetch("/api/fleet/profile?id=" + added.id, {
+                        method: "POST",
+                        headers: { "content-type": "application/json" },
+                        body: JSON.stringify(site),
+                      });
+                      if (!r.ok) {
+                        set(null);
+                        throw Error(t("Station added, but its location was not saved. Enter it in Equipment.",
+                          "أُضيفت المحطة ولم يُحفظ موقعها. أدخله في صفحة المعدات.",
+                          "Station ajoutée, mais sa position n’est pas enregistrée. Saisissez-la dans Équipement."));
+                      }
+                    }
                     selectStation(added.id);
                   } else {
                     const f = current.feeds[0]!;
@@ -382,6 +405,35 @@ export function Stations() {
                 ))}
                 {test.duplicateOf && t("Already added", "مضاف مسبقًا", "Déjà ajouté")}
               </p>
+            )}
+            {!current && test?.ok && (
+              <fieldset className="full siteFields">
+                <legend>{t("Location for the 3D map", "الموقع للخارطة ثلاثية الأبعاد", "Position pour la carte 3D")}</legend>
+                <p className="hint">
+                  {test.check?.receiverPosition === "exact"
+                    ? t("The receiver already reports its position. Leave latitude and longitude empty.",
+                        "يرسل المستقبِل موقعه تلقائيًا. اترك خط العرض وخط الطول فارغين.",
+                        "Le récepteur indique déjà sa position. Laissez latitude et longitude vides.")
+                    : test.check?.receiverPosition === "rounded"
+                      ? t("The receiver reports a position rounded to about 1 km. Enter the exact one for a correct map.",
+                          "يرسل المستقبِل موقعًا مقرّبًا لنحو 1 كم. أدخل الموقع الدقيق لتظهر الخارطة صحيحة.",
+                          "Le récepteur donne une position arrondie à 1 km. Saisissez la position exacte.")
+                      : t("The receiver does not report a position. Enter it to use the maps.",
+                          "لا يرسل المستقبِل موقعه. أدخله لاستخدام الخرائط.",
+                          "Le récepteur n’indique pas sa position. Saisissez-la pour utiliser les cartes.")}{" "}
+                  {t("Stored only on this computer.", "يُحفظ على هذا الجهاز فقط.", "Conservée uniquement sur cet ordinateur.")}
+                </p>
+                <div className="inline wrap">
+                  <label>{t("Latitude", "خط العرض", "Latitude")}
+                    <input name="lat" dir="ltr" type="number" step="any" min={-90} max={90} placeholder="51.4769" required={pair}
+                      onChange={(e) => setLat(e.target.value)} /></label>
+                  <label>{t("Longitude", "خط الطول", "Longitude")}
+                    <input name="lon" dir="ltr" type="number" step="any" min={-180} max={180} placeholder="-0.0005" required={pair}
+                      onChange={(e) => setLon(e.target.value)} /></label>
+                  <label>{t("Antenna height above ground · m", "ارتفاع الهوائي عن الأرض · م", "Hauteur d’antenne · m")}
+                    <input name="height" dir="ltr" type="number" step="any" min={0} max={1000} placeholder="6" /></label>
+                </div>
+              </fieldset>
             )}
             <div className="inline wrap full">
               <button

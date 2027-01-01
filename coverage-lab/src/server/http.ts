@@ -9,6 +9,7 @@ import type { Stations } from "../stations/manager.ts";
 import type { Feed } from "../stations/feed.ts";
 import { allowedHost } from "./hosts.ts";
 import { handleMarkers } from "./markers-api.ts";
+import { onlineMaps } from "./online-maps.ts";
 import { sendJson } from "./send.ts";
 import { pair } from "./pair.ts";
 import { positionsByRing, reachExtent } from "../collector/grid.ts";
@@ -71,6 +72,10 @@ const SECURITY_HEADERS: Record<string, string> = {
   "referrer-policy": "no-referrer",
 };
 
+/** Services the 3D map streams from, directly to the browser and only once the user starts it. */
+const MAP_IMAGES = " https://tiles.maps.eox.at https://server.arcgisonline.com https://tiles.mapterhorn.com";
+const MAP_HOSTS = " https://tiles.openfreemap.org https://tiles.overturemaps.org https://stac.overturemaps.org" + MAP_IMAGES;
+
 export function createAppServer(options: ServerOptions): Server {
   const webDir = resolve(options.webDir);
   const now = options.now ?? (() => Date.now() / 1000);
@@ -85,10 +90,12 @@ export function createAppServer(options: ServerOptions): Server {
   // Nothing a request does may stop the server: every error ends as a response.
   const listener = (req: IncomingMessage, res: ServerResponse) => {
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
+    if (onlineMaps())
+      res.setHeader("content-security-policy", SECURITY_HEADERS["content-security-policy"]!.replace("connect-src 'self'", "connect-src 'self'" + MAP_HOSTS).replace("img-src 'self'", "img-src 'self'" + MAP_IMAGES));
     // Off by default. Remote tiles require both operator opt-in and a per-view session key.
     if(process.env.CL_ATLAS_REMOTE==="1"){
       const net=" https://tile.googleapis.com https://api.cesium.com https://assets.cesium.com https://assets.ion.cesium.com";
-      res.setHeader("content-security-policy",SECURITY_HEADERS["content-security-policy"]!
+      res.setHeader("content-security-policy",String(res.getHeader("content-security-policy"))
         .replace("connect-src 'self'", "connect-src 'self'"+net).replace("img-src 'self'", "img-src 'self'"+net));
     }
     handle(req, res).catch((e: unknown) => {

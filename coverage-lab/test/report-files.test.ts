@@ -22,7 +22,7 @@ import { localChannelCheck, policyDefaults, notificationPayload, deliverWeb } fr
 
 const fixtures: { dir: string; feed: Feed }[] = [];
 const servers: Server[] = [];
-const zone = "Asia/Muscat",
+const zone = "Asia/Dubai",
   day = 86400,
   at = Date.parse("2027-03-01T08:15:00+04:00") / 1000;
 function sample(dir: string) {

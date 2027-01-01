@@ -40,6 +40,7 @@
     "maplibre-gl": "^6.23.1",
     "nodemailer": "^11.4.1",
     "pdfkit": "^0.21.0",
+    "pmtiles": "^4.5.0",
     "topojson-client": "^3.1.0",
     "undici": "^7.30.5",
     "world-atlas": "^2.0.2"

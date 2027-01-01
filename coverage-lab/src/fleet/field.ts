@@ -5,6 +5,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Stations } from "../stations/manager.ts";
 import type { Feed } from "../stations/feed.ts";
 import { checkSameOrigin, HttpError, readJson } from "../server/markers-api.ts";
+import { onlineMaps } from "../server/online-maps.ts";
 import { sendJson } from "../server/send.ts";
 import { manual, setting, put } from "./tracks.ts";
 import { distanceBearing } from "../collector/geo.ts";
@@ -268,8 +269,11 @@ export type Grid = {
 };
 function fieldInfo(f: Feed, show: boolean) {
   const prefs = f.tracks.prefs;
+  // Some receivers publish a position rounded to about 1 km. An exact one typed by the user wins then.
+  const typed = manual(prefs), published = f.receiverPosition;
+  const rounded = !!published && [published.lat, published.lon].every((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6);
   const loc =
-    f.receiverPosition ?? manual(prefs) ?? f.tracks.near.at(-1)?.origin ?? null;
+    (rounded ? typed : null) ?? published ?? typed ?? f.tracks.near.at(-1)?.origin ?? null;
   const record = existsSync(file(f, "field-site.json"))
     ? JSON.parse(readFileSync(file(f, "field-site.json"), "utf8"))
     : null;
@@ -305,6 +309,7 @@ function fieldInfo(f: Feed, show: boolean) {
   }
   return {
     loc,
+    online: onlineMaps(),
     grids,
     atlas: linked
       ? {

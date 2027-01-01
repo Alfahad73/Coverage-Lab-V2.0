@@ -131,7 +131,7 @@ describe("Monitoring", () => {
     const w = calendar(t, "America/New_York", true);
     expect(w.end - w.start).toBe(167 * 3600);
     expect(new Date(w.start * 1000).getUTCDay()).toBe(1);
-    const local = calendar(t, "Asia/Muscat", false);
+    const local = calendar(t, "Asia/Dubai", false);
     expect(new Date(local.start * 1000).getUTCHours()).toBe(20);
   });
 });

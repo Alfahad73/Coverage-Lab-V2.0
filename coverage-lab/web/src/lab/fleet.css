@@ -604,3 +604,14 @@ details[open] > summary {
     max-height: 260px;
   }
 }
+
+.siteFields {
+  border: 1px solid #8ca3b944;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 0;
+}
+.siteFields legend {
+  font-weight: 650;
+  padding-inline: 6px;
+}
