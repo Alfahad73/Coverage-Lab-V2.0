@@ -22,7 +22,7 @@ const ask = (q) => (quiet ? "" : cli.question(q));
 try {
   const file = join(root, ".env");
   if (existsSync(file)) throw Error("Existing .env kept. For updates, rebuild the existing copy instead (see docs/install).");
-  const language = option("language") ?? (await ask("English [en] / العربية [ar] / Français [fr]  "));
+  const language = option("language") ?? (await ask("Language for these questions: English [en] / العربية [ar] / Français [fr]  "));
   const msg = (e, a, f) => (language === "ar" ? a : language === "fr" ? f : e);
   const path =
     option("data") ??
@@ -66,8 +66,8 @@ try {
     writeFileSync(file, lines.join("\n") + "\n", { flag: "wx", mode: 0o600 });
     console.log(
       msg(
-        "Ready. Start the recorder, then choose language and units in the browser and add your receiver.",
-        "اكتمل الإعداد. شغّل المسجّل واختر اللغة والوحدات ثم أضف محطتك من المتصفح.",
+        "Ready. Start the recorder, then choose the page's language and units in the browser and add your receiver.",
+        "اكتمل الإعداد. شغّل المسجّل واختر لغة الصفحة والوحدات من المتصفح ثم أضف محطتك.",
         "Prêt. Démarrez la collecte, choisissez la langue et les unités, puis ajoutez votre station.",
       ),
     );

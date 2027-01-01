@@ -57,7 +57,7 @@ export default defineConfig({
   ],
   // Shown in Settings, so anyone can say which version they run.
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
-  build: { outDir: "../dist/web", emptyOutDir: true },
+  build: { outDir: "../dist/web", emptyOutDir: true, chunkSizeWarningLimit: 5000 },
   server: {
     // During development, API calls go to the running collector.
     proxy: { "/api": `http://localhost:${process.env.PORT ?? 8505}` },

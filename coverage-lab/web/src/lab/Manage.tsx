@@ -220,8 +220,16 @@ export function Markers() {
   );
 }
 function FirstStation({ start }: { start: () => void }) {
-  const { t, lang, language, unit, setUnit, refresh } = useLab();
+  const { t, lang, language, unit, setUnit, refresh, list } = useLab();
   const { run, busy, warning } = useAction();
+  // Making the demo's 8 days of history takes about a minute, so show how far it is.
+  const [demo, setDemo] = useState<api.DemoStatus | null>(list.demo);
+  const making = demo !== null;
+  useEffect(() => {
+    if (!making) return;
+    const timer = setInterval(() => void api.fetchDemo().then((d) => { setDemo(d); if (!d) refresh(); }).catch(() => {}), 2000);
+    return () => clearInterval(timer);
+  }, [making]);
   const languageName = t("Language", "اللغة", "Langue"), distance = t("Distance", "المسافة", "Distance");
   return <Section title={t("Add your first station", "أضف محطتك الأولى", "Ajoutez votre première station")}
     sub={t("The recorder only reads the receiver and never changes its settings.",
@@ -231,10 +239,14 @@ function FirstStation({ start }: { start: () => void }) {
       "Il vous faut l’adresse du récepteur sur votre réseau. Vous pouvez ajouter autant de stations que vous voulez.")}</p>
     <div className="inline wrap firstAdd">
       <button className="primary" disabled={busy} onClick={start}><Plus />{t("Add station", "إضافة محطة", "Ajouter une station")}</button>
-      <button className="secondary" disabled={busy} onClick={() => void run(async () => { await api.addDemo(); refresh(); })}>
-        {busy ? t("Preparing…", "جارٍ التحضير…", "Préparation…") : t("Try it with demo stations", "التجربة بمحطات افتراضية", "Essayer avec des stations de démonstration")}
+      <button className="secondary" disabled={busy || making} onClick={() => void run(async () => { setDemo(await api.addDemo()); })}>
+        {busy || making ? t("Preparing…", "جارٍ التحضير…", "Préparation…") : t("Try it with demo stations", "التجربة بمحطات افتراضية", "Essayer avec des stations de démonstration")}
       </button>
     </div>
+    {demo && <p className="hint" role="status">
+      {t("Making 8 days of made-up history. This takes about a minute.", "يجري إنشاء سجل تجريبي لثمانية أيام، ويستغرق نحو دقيقة.", "Création de 8 jours de données fictives, environ une minute.")}{" "}
+      <bdi>{Math.round(demo.progress * 100)}%</bdi> <progress value={demo.progress} max={1} />
+    </p>}
     {warning}
     <div className="kv wrap">
       <strong>{languageName}</strong>

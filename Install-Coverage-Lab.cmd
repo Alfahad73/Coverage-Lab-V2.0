@@ -38,5 +38,4 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo Done. Open Start-Coverage-Lab.cmd to start it.
 pause
