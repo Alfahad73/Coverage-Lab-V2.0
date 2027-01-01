@@ -79,10 +79,18 @@ export function Relief3D({ on, setOn }: { on: boolean; setOn: (on: boolean) => v
     };
     // Changing quality rebuilds the scene at the same view; the rest is applied to the running one.
   }, [on, level, loc?.lat, loc?.lon, height]);
-  useEffect(() => scene.current?.setHour(hour), [hour]);
-  useEffect(() => scene.current?.setPhoto(photo), [photo]);
-  useEffect(() => scene.current?.setScale(scale), [scale]);
-  useEffect(() => scene.current?.setBuildings(buildings), [buildings]);
+  useEffect(() => {
+    scene.current?.setHour(hour);
+  }, [hour]);
+  useEffect(() => {
+    scene.current?.setPhoto(photo);
+  }, [photo]);
+  useEffect(() => {
+    scene.current?.setScale(scale);
+  }, [scale]);
+  useEffect(() => {
+    scene.current?.setBuildings(buildings);
+  }, [buildings]);
   useEffect(() => {
     if (!on) return;
     let timer: number | undefined;

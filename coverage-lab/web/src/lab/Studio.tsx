@@ -77,6 +77,7 @@ import { HardDrive, Globe2 } from "lucide-react";
 import { Storage } from "./Storage.tsx";
 import "./field.css";
 import { GeoPage } from "./GeoPage.tsx";
+import { PageGuard } from "./PageGuard.tsx";
 const nav = {
   fleet: LayoutDashboard,
   live: Radar,
@@ -646,6 +647,10 @@ export function Studio() {
             </div>
             {listPoll.data || page === "settings" ? (
               <div className="fleetView" key={id + "/" + page + mask}>
+                <PageGuard
+                  message={t("This page hit an error. Recording is not affected.", "حدث خطأ في هذه الصفحة. التسجيل لم يتأثر.", "Erreur sur cette page. L’enregistrement continue.")}
+                  retry={t("Try again", "إعادة المحاولة", "Réessayer")}
+                >
                 {mask && (
                   <div className="privacy">
                     <ShieldCheck size={16} />
@@ -677,6 +682,7 @@ export function Studio() {
                     {labels.exports}
                   </button>
                 )}
+                </PageGuard>
               </div>
             ) : (
               <div className="empty">
