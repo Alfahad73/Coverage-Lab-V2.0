@@ -33,10 +33,11 @@ const ESRI = "Powered by Esri · Esri, Maxar, Earthstar Geographics, and the GIS
 export function imagery(kind: Imagery, key: string) {
   if (kind === "open")
     return {
-      tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg"],
-      maxzoom: 14,
-      attribution:
-        '<a href="https://cloudless.eox.at" target="_blank" rel="noreferrer">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2020)',
+      tiles: ["https://tiles.mapterhorn.com/imagery/{z}/{x}/{y}.webp"],
+      tileSize: 512,
+      // The service answers 404 below this.
+      maxzoom: 13,
+      attribution: '<a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a>',
     };
   const tile = "/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
   return {
@@ -45,6 +46,7 @@ export function imagery(kind: Imagery, key: string) {
         ? "https://ibasemaps-api.arcgis.com" + tile + "?token=" + encodeURIComponent(key)
         : "https://server.arcgisonline.com" + tile.replace("arcgis", "ArcGIS"),
     ],
+    tileSize: 256,
     maxzoom: 18,
     attribution: ESRI,
   };

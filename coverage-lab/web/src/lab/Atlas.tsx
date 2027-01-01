@@ -248,7 +248,7 @@ function SceneRoot() {
   return <Scene key={station.id} />;
 }
 function Scene() {
-  const { station, list, t, hidePlanes, dist, time, n } = useLab();
+  const { station, list, t, lang, hidePlanes, dist, time, n } = useLab();
   const [period, setPeriod] = useState(60),
     [offset, back] = useState(0),
     [layer, mode] = useState(7),
@@ -479,6 +479,7 @@ function Scene() {
     imagery && (!online || globe),
   );
   const look: Look = {
+    lang,
     hour,
     sun: light,
     elevation: solar,

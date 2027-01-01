@@ -127,6 +127,16 @@ describe("markers API with LOCK_SETTINGS", () => {
 });
 
 describe("security headers", () => {
+  it("allow the map services unless CL_ONLINE_MAPS is off", async () => {
+    const connect = async () => /connect-src [^;]*/.exec((await fetch(base + "/")).headers.get("content-security-policy")!)![0];
+    try {
+      expect(await connect()).toContain("https://tiles.mapterhorn.com");
+      process.env.CL_ONLINE_MAPS = "off";
+      expect(await connect()).toBe("connect-src 'self' data: blob:");
+    } finally {
+      delete process.env.CL_ONLINE_MAPS;
+    }
+  });
   it("are on every response: API, page and errors", async () => {
     for (const path of ["/api/markers", "/", "/api/nope", "/api/history/window?from=x"]) {
       const res = await fetch(base + path);

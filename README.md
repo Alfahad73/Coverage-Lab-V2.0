@@ -2,7 +2,7 @@
 
 A local dashboard that records and analyses the coverage of your ADS-B stations over time, in English, Arabic and French. It only reads from the receiver, and your data stays on your machine.
 
-[العربية](README-AR.md) · [Changes](CHANGES.md) · [Atlas](tools/Atlas.md) · [Backup](tools/Backup.md) · [Install and containers](tools/Distribution.md)
+[العربية](README-AR.md) · [Page guide](docs/guide/README.md) · [Changes](CHANGES.md) · [Atlas](tools/Atlas.md) · [Backup](tools/Backup.md) · [Install and containers](tools/Distribution.md)
 
 ![Live coverage](coverage-lab/docs/images/live.png)
 
@@ -10,7 +10,8 @@ A local dashboard that records and analyses the coverage of your ADS-B stations 
 
 - Live coverage, timeline, altitude and 3D views, and before/after comparison
 - Several stations in one install, with signal, gain and sector analysis
-- Geographic atlas with terrain and an offline 3D globe
+- 3D map with real terrain, satellite imagery and buildings, loaded only when you start it
+- Coverage analysis atlas with an offline 3D globe
 - Alerts, daily and weekly reports, and storage monitoring
 - Optional owner sign-in, privacy mode, and encrypted backups
 
@@ -23,6 +24,16 @@ node tools/setup.mjs
 ```
 
 On Windows, open `Start-Coverage-Lab.cmd`. On Linux, run `npm start` in `coverage-lab`. Then open http://127.0.0.1:8505/ and add your receiver on the Stations page.
+
+## Add your stations
+
+On the Stations page choose **Add station**, type a name and the receiver's address, and press **Test and add**. Repeat for each receiver. readsb, tar1090, dump1090-fa, PiAware and WB200 receivers work with just their IP address; the receiver must have its own location set. To look around first, choose **Try it with demo stations** and remove them when you're done.
+
+## 3D map
+
+The map stays off, with no map code or tiles loaded, until you press **Start 3D map**, and releases its memory when you stop it. It works for any location, with no preparation. While it runs, the browser fetches terrain and imagery from [Mapterhorn](https://mapterhorn.com/attribution/), roads and names from [OpenFreeMap](https://openfreemap.org/), and buildings from [Overture Maps](https://overturemaps.org/), so those services see your IP address and the area you view.
+
+The free imagery has 10-metre pixels. For sharp close-ups, enter your own [ArcGIS](https://location.arcgis.com/) key under the map; it's kept in that browser only and sent only to Esri. Set `CL_ONLINE_MAPS=off` to keep the page fully offline.
 
 ## Layout
 

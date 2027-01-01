@@ -220,41 +220,61 @@ export function Markers() {
   );
 }
 function FirstStation({ start }: { start: () => void }) {
-  const { t, lang, language, unit, setUnit } = useLab();
+  const { t, lang, language, unit, setUnit, refresh } = useLab();
+  const { run, busy, warning } = useAction();
   const languageName = t("Language", "اللغة", "Langue"), distance = t("Distance", "المسافة", "Distance");
-  return <Section title={t("Set up your first station", "إعداد محطتك الأولى", "Configurer votre première station")}
-    sub={t("The recorder reads the receiver without changing its settings.",
-      "يقرأ المسجّل بيانات المستقبل دون تغيير إعداداته.", "Le récepteur est consulté en lecture seule.")}>
+  return <Section title={t("Add your first station", "أضف محطتك الأولى", "Ajoutez votre première station")}
+    sub={t("The recorder only reads the receiver and never changes its settings.",
+      "يقرأ المسجّل بيانات المستقبِل فقط ولا يغيّر إعداداته.", "L’enregistreur lit le récepteur sans modifier ses réglages.")}>
+    <p>{t("You need the receiver’s address on your network. You can add as many stations as you like, one after another.",
+      "تحتاج إلى عنوان المستقبِل على شبكتك. يمكنك إضافة أي عدد من المحطات واحدة بعد الأخرى.",
+      "Il vous faut l’adresse du récepteur sur votre réseau. Vous pouvez ajouter autant de stations que vous voulez.")}</p>
+    <div className="inline wrap firstAdd">
+      <button className="primary" disabled={busy} onClick={start}><Plus />{t("Add station", "إضافة محطة", "Ajouter une station")}</button>
+      <button className="secondary" disabled={busy} onClick={() => void run(async () => { await api.addDemo(); refresh(); })}>
+        {busy ? t("Preparing…", "جارٍ التحضير…", "Préparation…") : t("Try it with demo stations", "التجربة بمحطات افتراضية", "Essayer avec des stations de démonstration")}
+      </button>
+    </div>
+    {warning}
     <div className="kv wrap">
-      <strong>1 · {languageName}</strong>
+      <strong>{languageName}</strong>
       <Seg<Language> value={lang} label={languageName} onChange={language}
         items={[["en","English"],["ar","العربية"],["fr","Français"]]} />
     </div>
     <div className="kv wrap">
-      <strong>2 · {distance}</strong>
+      <strong>{distance}</strong>
       <Seg value={unit} label={distance} onChange={setUnit}
         items={[["km","km"],["nm","NM"],["mi","mi"]]} />
     </div>
-    <div className="actions">
-      <strong>3 · {t("Storage folder", "مجلد الحفظ", "Dossier de stockage")}</strong>
+    <details>
+      <summary>{t("Change where data is stored", "تغيير مكان حفظ البيانات", "Changer le dossier de stockage")}</summary>
       <p className="hint">{t(
         "The default is coverage-lab/data. To select a different DATA_DIR, stop this empty recorder and run the setup tool from the installation folder before adding a station. Existing archives are not moved.",
         "المجلد الافتراضي coverage-lab/data. لاختيار DATA_DIR آخر، أوقف المسجّل الفارغ وشغّل أداة الإعداد من مجلد التثبيت قبل إضافة المحطة. تبقى الأرشيفات السابقة في مكانها.",
         "Le dossier initial est coverage-lab/data. Pour changer DATA_DIR, arrêtez cet enregistreur vide et exécutez l’outil dans le dossier d’installation avant l’ajout. Les archives existantes restent en place."
       )}</p>
       <code dir="ltr">node tools/setup.mjs</code>
-    </div>
-    <div className="actions">
-      <strong>4 · {t("Connect your receiver", "ربط المستقبل", "Connecter le récepteur")}</strong>
-      <p className="hint">{t(
-        "For WB200, check that Graphs Switch is ON. Test the LAN address, Tailscale IP or MagicDNS name. Confirm the data is fresh, then save. No device key is needed.",
-        "لمحطة WB200 تأكد من تفعيل Graphs Switch. اختبر عنوان الشبكة المحلية أو عنوان Tailscale أو اسم MagicDNS وتحقّق من حداثة البيانات ثم احفظ. لا حاجة لمفتاح الجهاز.",
-        "Pour WB200, vérifiez Graphs Switch. Testez l’adresse LAN ou Tailscale ou le nom MagicDNS. Vérifiez la fraîcheur, puis enregistrez. Aucune clé requise."
-      )}</p>
-      <button className="primary" onClick={start}><Plus />{t("Add station", "إضافة محطة", "Ajouter une station")}</button>
-    </div>
+    </details>
   </Section>;
 }
+
+/** What to type, by receiver type. 192.0.2.10 is a documentation-only address. */
+function AddressHelp() {
+  const { t } = useLab();
+  return <details className="full">
+    <summary>{t("What do I enter here?", "ماذا أكتب هنا؟", "Que faut-il saisir ?")}</summary>
+    <ul>
+      <li>{t("Most receivers (readsb, tar1090, dump1090-fa, PiAware): the IP address or name you open its map with.", "معظم المستقبِلات (readsb وtar1090 وdump1090-fa وPiAware): عنوان IP أو الاسم الذي تفتح به خريطته.", "La plupart des récepteurs (readsb, tar1090, dump1090-fa, PiAware) : l’adresse IP ou le nom qui ouvre sa carte.")} <code dir="ltr">192.0.2.10</code></li>
+      <li>{t("WB200: its IP address, with Graphs Switch turned on in the device’s page.", "جهاز WB200: عنوان IP الخاص به بعد تفعيل Graphs Switch من صفحة الجهاز.", "WB200 : son adresse IP, avec Graphs Switch activé sur la page de l’appareil.")} <code dir="ltr">192.0.2.10</code></li>
+      <li>{t("Custom port or path: the full address of the data folder.", "منفذ أو مسار مخصص: العنوان الكامل لمجلد البيانات.", "Port ou chemin particulier : l’adresse complète du dossier de données.")} <code dir="ltr">http://192.0.2.10:8080/data</code></li>
+      <li>{t("Outside your home network: the receiver’s Tailscale IP or MagicDNS name.", "خارج شبكة المنزل: عنوان Tailscale أو اسم MagicDNS للمستقبِل.", "Hors du réseau domestique : l’adresse Tailscale ou le nom MagicDNS.")}</li>
+    </ul>
+    <p className="hint">{t("No password or device key is needed.", "لا حاجة إلى كلمة مرور أو مفتاح الجهاز.", "Aucun mot de passe ni clé n’est requis.")}</p>
+  </details>;
+}
+
+/** The receiver answered, but it has no location set, which recording needs. */
+const noPosition = (r: api.TestResult) => !r.ok && r.tried.some((v) => v.error?.includes("own position isn't set"));
 
 export function Stations() {
   const { t, station, selectStation, go, n, list, mask, time } = useLab();
@@ -328,9 +348,16 @@ export function Stations() {
                 field = (k: string) => String(data.get(k) ?? "").trim();
               const name = field("name"),
                 site = { lat: field("lat"), lon: field("lon"), height: field("height"), mode: "unknown" };
+              let saved = false;
               void run(
                 async () => {
                   if (!current) {
+                    // One press tests and saves, stopping to show the result when the test fails.
+                    const checked = test?.ok ? test : await api.testAddress(addr.trim());
+                    show(checked);
+                    if (!checked.ok || checked.duplicateOf) return;
+                    // A rounded position would put the map about 1 km off, so offer the location fields once.
+                    if (checked !== test && checked.check?.receiverPosition === "rounded") return;
                     const added = await api.addStation({ name, address: addr.trim() });
                     // Selecting redraws this page, so the location is saved first.
                     if (site.lat || site.height) {
@@ -346,14 +373,16 @@ export function Stations() {
                           "Station ajoutée, mais sa position n’est pas enregistrée. Saisissez-la dans Équipement."));
                       }
                     }
+                    saved = true;
                     selectStation(added.id);
                   } else {
                     const f = current.feeds[0]!;
                     if (addr.trim() !== f.address) await api.readdressFeed(current.id, f.type, addr.trim());
                     if (name !== current.name) await api.renameStation(current.id, name);
+                    saved = true;
                   }
                 },
-                () => set(null),
+                () => { if (saved) set(null); },
               );
             }}
           >
@@ -369,20 +398,24 @@ export function Stations() {
                 value={addr}
                 disabled={busy}
                 placeholder="192.0.2.10"
+                aria-describedby="address-result"
                 onChange={(e) => {
                   address(e.target.value);
                   show(null);
                 }}
               />
             </label>
+            <AddressHelp />
             {test && (
-              <p className="full">
+              <p className="full" id="address-result" role="status">
                 {test.ok
                   ? t("Feed available", "المصدر متاح", "Flux disponible")
-                  : t(
-                      "Unavailable. Check the address and Graphs Switch.",
-                      "المصدر غير متاح. تحقق من العنوان ومفتاح الرسوم.",
-                      "Indisponible. Vérifiez l’adresse et Graphs Switch.",
+                  : noPosition(test)
+                    ? t("The receiver answered, but its location isn’t set. Set the latitude and longitude in the receiver’s own settings, then test again.", "المستقبِل يعمل لكن موقعه غير محدد. أدخل خط العرض وخط الطول في إعدادات المستقبِل نفسه ثم أعد الاختبار.", "Le récepteur répond, mais son emplacement n’est pas défini. Saisissez la latitude et la longitude dans ses réglages, puis réessayez.")
+                    : t(
+                      "No receiver answered with fresh data. Check that the address opens in this computer’s browser and that the receiver is on. On a WB200, turn on Graphs Switch.",
+                      "لم يصل رد ببيانات حديثة. تأكد أن العنوان يفتح في متصفح هذا الجهاز وأن المستقبِل يعمل. في WB200 فعّل Graphs Switch.",
+                      "Aucun récepteur n’a répondu avec des données récentes. Vérifiez que l’adresse s’ouvre dans le navigateur de cet ordinateur et que le récepteur est allumé. Sur un WB200, activez Graphs Switch.",
                     )}{" "}
                 {test.check && (
                   <>
@@ -444,8 +477,10 @@ export function Stations() {
               >
                 {t("Test connection", "اختبار الاتصال", "Tester la connexion")}
               </button>
-              <button className="primary" disabled={busy || (!current && (!test?.ok || !!test.duplicateOf))}>
-                {t("Save", "حفظ", "Enregistrer")}
+              <button className="primary" disabled={busy || (!current && !!test?.duplicateOf)}>
+                {busy ? t("Checking…", "جارٍ التحقق…", "Vérification…")
+                  : current || test?.ok ? t("Save", "حفظ", "Enregistrer")
+                  : t("Test and add", "اختبار وإضافة", "Tester et ajouter")}
               </button>
               <button type="button" className="secondary" onClick={() => set(null)}>
                 {t("Cancel", "إلغاء", "Annuler")}
@@ -529,6 +564,11 @@ export function Stations() {
                     {paused ? <Play /> : <Pause />}
                     {paused ? t("Resume", "استئناف", "Reprendre") : t("Pause", "إيقاف مؤقت", "Suspendre")}
                   </button>
+                  {s.demo && (
+                    <button className="secondary" disabled={busy} onClick={() => void run(() => api.removeDemo())}>
+                      {t("Remove demo stations", "إزالة المحطات الافتراضية", "Supprimer les stations de démonstration")}
+                    </button>
+                  )}
                   {!s.pinned && !s.demo && (
                     <>
                       <button className="secondary" onClick={() => open(s)}>

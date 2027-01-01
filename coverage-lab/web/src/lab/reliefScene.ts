@@ -35,6 +35,7 @@ import {
   type Imagery,
   type Level,
 } from "./reliefModel.ts";
+import { SHADOWS, facades, roofColor, shadowOffset, wallImage, wallZoom } from "./facades.ts";
 
 setWorkerUrl(workerURL);
 setWorkerCount(2);
@@ -42,6 +43,7 @@ setWorkerCount(2);
 export type Camera = { center: XY; zoom: number; pitch: number; bearing: number };
 /** Everything about the picture that can change while the map runs. */
 export type Look = {
+  lang: string;
   hour: Hour;
   sun: number;
   elevation: number;
@@ -81,6 +83,10 @@ const elevation = {
   maxzoom: 12,
 };
 const STAC = "https://stac.overturemaps.org/catalog.json";
+
+/** Place names in the page's language where the map has them. */
+const names = (lang: string) =>
+  ["coalesce", ["get", "name:" + lang], ...(lang === "ar" ? [["get", "name"]] : []), ["get", "name:en"], ["get", "name_en"], ["get", "name:latin"], ["get", "name"], ""];
 
 export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: AbortSignal): Promise<Scene> {
   // Building releases are replaced every month or two, so the current one is looked up each time.
@@ -126,7 +132,7 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
             ...elevation,
             attribution: '<a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> · Copernicus DEM',
           },
-          photo: { type: "raster", tileSize: 256, ...imagery(look.photo ?? "open", look.key) },
+          photo: { type: "raster", ...imagery(look.photo ?? "open", look.key) },
           ground: {
             type: "vector",
             url: "https://tiles.openfreemap.org/planet",
@@ -238,6 +244,18 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
             paint: { "line-color": "#7d6f83", "line-width": 1.1, "line-dasharray": [4, 2] },
           },
           ...(archive
+            ? SHADOWS.map((s) => ({
+                id: s.id,
+                type: "fill" as const,
+                source: "buildings",
+                "source-layer": "building",
+                minzoom: 14,
+                filter: ["all", ["!=", ["get", "is_underground"], true], [">=", buildingHeight, s.from], ["<", buildingHeight, s.to]] as never,
+                layout: { visibility: "none" as const },
+                paint: { "fill-color": "#15120f", "fill-antialias": false, "fill-translate-anchor": "map" as const },
+              }))
+            : []),
+          ...(archive
             ? (["building", "building_part"] as const).map((layer) => ({
                 id: layer,
                 type: "fill-extrusion" as const,
@@ -253,6 +271,25 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
                   "fill-extrusion-height": buildingHeight as never,
                   "fill-extrusion-base": ["coalesce", ["get", "min_height"], ["*", 3.2, ["coalesce", ["get", "min_floor"], 0]]] as never,
                   "fill-extrusion-vertical-gradient": true,
+                },
+              }))
+            : []),
+          ...(archive
+            ? (["building", "building_part"] as const).map((layer) => ({
+                id: layer + "_roof",
+                type: "fill-extrusion" as const,
+                source: "buildings",
+                "source-layer": layer,
+                minzoom: 13,
+                filter: (layer === "building"
+                  ? ["all", ["!=", ["get", "has_parts"], true], ["!=", ["get", "is_underground"], true]]
+                  : ["!=", ["get", "is_underground"], true]) as never,
+                layout: { visibility: "none" as const },
+                paint: {
+                  "fill-extrusion-color": roofColor as never,
+                  "fill-extrusion-base": buildingHeight as never,
+                  "fill-extrusion-height": ["+", 0.4, buildingHeight] as never,
+                  "fill-extrusion-vertical-gradient": false,
                 },
               }))
             : []),
@@ -272,8 +309,7 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
               ? { filter: ["in", ["get", "class"], ["literal", ["country", "city", "town", "village", "suburb", "neighbourhood"]]] as never }
               : {}),
             layout: {
-              // Latin names: the map library cannot join Arabic letters without an extra download.
-              "text-field": ["coalesce", ["get", "name:en"], ["get", "name_en"], ["get", "name:latin"], ""] as never,
+              "text-field": "",
               "text-font": ["Noto Sans Regular"],
               "text-size": (id === "places" ? ["match", ["get", "class"], ["country", "city"], 15, "town", 13, 11] : 11) as never,
               "symbol-placement": id === "places" ? ("point" as const) : ("line" as const),
@@ -307,7 +343,7 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
       shown = photo + look.key;
       map.removeLayer("photo");
       map.removeSource("photo");
-      map.addSource("photo", { type: "raster", tileSize: 256, ...imagery(photo, look.key) });
+      map.addSource("photo", { type: "raster", ...imagery(photo, look.key) });
       map.addLayer({ id: "photo", type: "raster", source: "photo", paint: { "raster-fade-duration": 120 } }, "tint");
     }
     map.setSky(l.sky as never);
@@ -344,11 +380,33 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
     show("borders", look.labels);
     for (const id of ["streets", "places"]) {
       show(id, look.labels);
+      map.setLayoutProperty(id, "text-field", names(look.lang) as never);
       const light = !!photo || !day;
       map.setPaintProperty(id, "text-color", light ? "#ffffff" : "#25323b");
       map.setPaintProperty(id, "text-halo-color", light ? "#14222ccc" : "#ffffffdd");
     }
     for (const id of ["building", "building_part"]) show(id, look.buildings);
+    for (const s of SHADOWS) {
+      if (!map.getLayer(s.id)) continue;
+      const on = look.buildings && look.shade && look.hour !== "night";
+      show(s.id, on);
+      if (!on) continue;
+      map.setPaintProperty(s.id, "fill-translate", shadowOffset(look.sun, look.elevation, s.height, o.camera.center[1]) as never);
+      map.setPaintProperty(s.id, "fill-opacity", ["interpolate", ["linear"], ["zoom"], 14.5, 0, 15.2, sharp ? 0.2 : 0.3]);
+    }
+    walls();
+  };
+  // Windows appear close up. Their pictures are made the first time they are needed.
+  let drawn: number | null = null;
+  const walls = () => {
+    const z = look.buildings && map.getLayer("building") ? wallZoom(map.getZoom()) : null;
+    for (const id of ["building_roof", "building_part_roof"]) show(id, z !== null);
+    if (z === drawn) return;
+    if (z !== null && !map.hasImage("wall-0-16"))
+      for (const f of facades(o.camera.center[1])) map.addImage(f.id, f.image, { pixelRatio: f.pixelRatio });
+    drawn = z;
+    for (const id of ["building", "building_part"])
+      if (map.getLayer(id)) map.setPaintProperty(id, "fill-extrusion-pattern", z === null ? undefined : (wallImage(z) as never));
   };
   try {
     await new Promise<void>((done, fail) => {
@@ -359,6 +417,7 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
     rayLayers(map, over);
     overlayLayers(map, over);
     paint();
+    map.on("zoomend", walls);
   } catch (e) {
     map.remove();
     removeProtocol("pmtiles");
@@ -376,7 +435,7 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
     o.onTrouble(id);
   });
   map.on("click", (e) => {
-    const layers = ["dots", "building", "building_part", "cols", "areas"].filter((id) => map.getLayer(id));
+    const layers = ["dots", "building_roof", "building_part_roof", "building", "building_part", "cols", "areas"].filter((id) => map.getLayer(id));
     const hit = map.queryRenderedFeatures(e.point, { layers })[0],
       at = { lon: e.lngLat.lng, lat: e.lngLat.lat };
     if (!hit?.layer.id.startsWith("building")) return o.onPick({ ...at, label: hit?.properties.txt });

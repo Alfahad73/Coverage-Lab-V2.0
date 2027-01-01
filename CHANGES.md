@@ -2,6 +2,8 @@
 
 ## 2.0.0
 
+- 3D map with real terrain, satellite imagery and buildings, started on demand, with reception layers, aircraft and line of sight.
+- One-step station adding, with help by receiver type and removable demo stations.
 - Geographic atlas with an offline 3D globe, satellite imagery and local building data.
 - Multi-station dashboards in English, Arabic and French.
 - Signal, gain and sector analysis, storage monitoring, alerts and local reports.
@@ -45,6 +47,7 @@ Every file under `coverage-lab/src/fleet`, `coverage-lab/web/src/lab` and `tools
 - coverage-lab/src/server/access.ts
 - coverage-lab/src/server/analysis.ts
 - coverage-lab/src/server/monitor.ts
+- coverage-lab/src/server/online-maps.ts
 - coverage-lab/vite.config.ts
 - coverage-lab/web/src/WingbitsLogo.tsx (removed)
 - coverage-lab/.github (moved to the repository root, image publishing removed)

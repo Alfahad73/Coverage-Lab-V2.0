@@ -73,7 +73,7 @@ const SECURITY_HEADERS: Record<string, string> = {
 };
 
 /** Services the 3D map streams from, directly to the browser and only once the user starts it. */
-const MAP_IMAGES = " https://tiles.maps.eox.at https://ibasemaps-api.arcgis.com https://server.arcgisonline.com https://tiles.mapterhorn.com";
+const MAP_IMAGES = " https://ibasemaps-api.arcgis.com https://server.arcgisonline.com https://tiles.mapterhorn.com";
 const MAP_HOSTS = " https://tiles.openfreemap.org https://tiles.overturemaps.org https://stac.overturemaps.org" + MAP_IMAGES;
 
 export function createAppServer(options: ServerOptions): Server {
