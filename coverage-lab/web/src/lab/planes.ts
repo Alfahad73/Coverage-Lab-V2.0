@@ -9,8 +9,8 @@ export type Planes = {
   /** Flat maps ignore altitude; exaggerated relief lifts aircraft by the same factor. */
   scale: (vertical: number) => void;
   at: (x: number, y: number) => Aircraft | null;
-  /** Widens and tilts the view until every aircraft and the station fit. */
-  fit: (home: [number, number], bearing: number) => void;
+  /** Widens and tilts the view north up, until every aircraft and the station fit. */
+  fit: (home: [number, number]) => void;
   remove: () => void;
 };
 
@@ -179,14 +179,14 @@ export function addPlanes(map: GLMap, onSeen: (s: Seen) => void): Planes {
       const near = spots.map((s) => ({ a: s.a, d: Math.hypot(s.x - x, s.y - y) })).sort((a, b) => a.d - b.d)[0];
       return near && near.d < SIZE + 4 ? near.a : null;
     },
-    fit(home, bearing) {
+    fit(home) {
       if (!list.length) return;
       const lon = [home[0], ...list.map((a) => a.lon)],
         lat = [home[1], ...list.map((a) => a.lat)];
-      const camera = map.cameraForBounds([[Math.min(...lon), Math.min(...lat)], [Math.max(...lon), Math.max(...lat)]], { padding: 50, bearing, pitch: 0 } as never);
+      const camera = map.cameraForBounds([[Math.min(...lon), Math.min(...lat)], [Math.max(...lon), Math.max(...lat)]], { padding: 50, bearing: 0, pitch: 0 } as never);
       if (!camera) return;
       fitting = 14;
-      map.jumpTo({ ...camera, zoom: Math.min(13, camera.zoom ?? 6), pitch: 50, bearing });
+      map.jumpTo({ ...camera, zoom: Math.min(13, camera.zoom ?? 6), pitch: 50, bearing: 0 });
     },
     remove() {
       // The map may already be gone.

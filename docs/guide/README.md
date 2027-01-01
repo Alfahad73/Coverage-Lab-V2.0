@@ -121,6 +121,7 @@ The station in its real surroundings: terrain, satellite imagery, roads and buil
 - **Around antenna, 500 m to 10 km**: frames the area around the antenna and lists the highest obstacles.
 - **Reception layers & period**: heatmap, altitude, RSSI, exclusive and shared cells, reference detection, handover and station colours, for the chosen period and altitude.
 - **Live aircraft**: on in every scene until you turn it off. Each plane points along its track, at its reported altitude in 3D and coloured by it. Grey means the altitude is unknown, a round dot that the direction is.
+  ![Live aircraft](images/atlas-aircraft.png)
 - **Show all aircraft / Back to station**: close to the antenna most aircraft are outside the view. The line under the map counts them, and the button widens the view to fit them all.
 - **Tracks · last 15 min**: recorded paths, under Reception layers & period.
 - **Sight line**: checks the view to an aircraft and compares it with a raised antenna. Enter the antenna height first. It uses terrain only, not buildings.

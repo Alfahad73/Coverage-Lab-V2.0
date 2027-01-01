@@ -974,7 +974,8 @@ function Scene() {
     tilt(true);
     pitch(50);
     pick(null);
-    planes.current?.fit(flat(o), bearing);
+    rotate(0);
+    planes.current?.fit(flat(o));
   };
   const backHome = () => {
     const q = presets[base];
