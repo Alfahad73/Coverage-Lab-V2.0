@@ -1,5 +1,15 @@
 # Changes from upstream
 
+## 2.1.0
+
+- Fleet overview opens with a plain verdict for each station, compared with what is usual for the hour, and what happened since your last visit.
+- Alerts show what is open first and put repeats on one line, with Quiet, Balanced and Sensitive settings.
+- Coverage map and flight replay can be shown on a real street or satellite map, started on demand.
+- Flight replay has a timeline of busy times and gaps, aircraft shapes with their tracks, and a flight search.
+- Detection matrix is a heatmap that names the weakest direction and leads to the map or the terrain there.
+- Terrain & antenna shows the horizon in every direction and what a higher antenna would add.
+- One option bar on the analysis pages, and the same colours everywhere in the light and dark themes.
+
 ## 2.0.0
 
 - 3D map with real terrain, satellite imagery and buildings, started on demand, with reception layers, aircraft and line of sight.
@@ -51,6 +61,7 @@ Every file under `coverage-lab/src/fleet`, `coverage-lab/web/src/lab` and `tools
 - coverage-lab/src/server/analysis.ts
 - coverage-lab/src/server/monitor.ts
 - coverage-lab/src/server/online-maps.ts
+- coverage-lab/src/server/usual.ts
 - coverage-lab/vite.config.ts
 - coverage-lab/web/src/WingbitsLogo.tsx (removed)
 - coverage-lab/.github (moved to the repository root, image publishing removed)

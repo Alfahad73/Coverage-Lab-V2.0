@@ -2344,7 +2344,7 @@ function Scene() {
                         <path
                           key={i}
                           d={"M" + px(v.x) + " 205V" + py(v.top)}
-                          stroke="#35817c"
+                          stroke="var(--land)"
                           strokeWidth={Math.max(2, 880 / profile.points.length)}
                         />
                       ),
@@ -2375,27 +2375,27 @@ function Scene() {
                     <path
                       key={i}
                       d={"M20 " + py(p.start) + "L880 " + py(ft * 0.3048)}
-                      stroke={i ? "#ffba57" : "#44e9bf"}
+                      stroke={i ? "var(--accent)" : "var(--mark)"}
                       strokeWidth={2}
                     />
                   ))}
-                  <text x={20} y={226} fill="white">
+                  <text x={20} y={226} fill="var(--sub)">
                     0
                   </text>
-                  <text x={876} y={226} textAnchor="end" fill="white">
+                  <text x={876} y={226} textAnchor="end" fill="var(--sub)">
                     {km} km
                   </text>
-                  <text x="26" y={18} fill="white">
+                  <text x="26" y={18} fill="var(--sub)">
                     {n(max)} m
                   </text>
                 </svg>
                 <div className="atlasKey">
                   <span>
-                    <i style={{ background: "#24cb9a" }} />
+                    <i style={{ background: "var(--mark)" }} />
                     {t("Current", "الحالي", "Actuel")}
                   </span>
                   <span>
-                    <i style={{ background: "#ffb343" }} />+{plus} m
+                    <i style={{ background: "var(--accent)" }} />+{plus} m
                   </span>
                   {t(
                     "Curvature is added to the relief. Blank columns have no elevation data.",

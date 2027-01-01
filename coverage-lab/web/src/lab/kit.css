@@ -1,0 +1,698 @@
+/* Shared building blocks. Every page is made of these, in the colours of studio.css. */
+.hero {
+  background: var(--hero);
+  color: #fff;
+  border: 0;
+  border-radius: 16px;
+  padding: 22px 24px;
+}
+.hero h2 {
+  font-size: clamp(20px, 1.9vw, 27px);
+}
+.hero p {
+  margin-top: 6px;
+  color: #cfe5e2;
+}
+/* A card whose coloured edge tells its state. */
+.edge {
+  border-inline-start: 6px solid var(--tone, var(--accent));
+}
+.edge.ok {
+  --tone: var(--accent);
+}
+.edge.warn {
+  --tone: var(--mark);
+}
+.edge.bad {
+  --tone: var(--red);
+}
+.edge.calm {
+  --tone: color-mix(in srgb, var(--blue) 55%, var(--line));
+}
+.edge .panelHead {
+  margin-bottom: 8px;
+}
+.edge > p {
+  line-height: 1.65;
+}
+.verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 650;
+  color: var(--tone);
+  font-size: 14px;
+}
+.edge.calm .verdict {
+  color: var(--sub);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.tile {
+  background: var(--light);
+  border-radius: 11px;
+  padding: 12px 15px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--sub);
+}
+.tile b {
+  display: block;
+  color: var(--ink);
+  font-size: 23px;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  font-weight: 680;
+}
+.tile small {
+  font-weight: 600;
+}
+.tile .up,
+.tile .same {
+  color: var(--accent);
+}
+.tile .down {
+  color: var(--mark);
+}
+.tile .none {
+  color: var(--sub);
+  font-weight: 450;
+}
+.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.plain li {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.plain li:first-child {
+  border-top: 0;
+}
+.plain li bdi {
+  color: var(--sub);
+  font-size: 13px;
+}
+/* The one options bar of the analysis pages. */
+.optionBar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.panel.optionBar:not(.plotPanel) {
+  padding: 12px 14px;
+}
+.optionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.optionRow select {
+  field-sizing: content;
+}
+.optionEnd {
+  display: flex;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.chip,
+.optionRow select {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--light);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  min-height: var(--field);
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--ink);
+  max-width: 100%;
+}
+.chip:hover:not(:disabled),
+.optionRow select:hover {
+  border-color: var(--accent);
+}
+.chip[aria-pressed="true"],
+.chip[aria-expanded="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.chip i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+}
+.chip[aria-pressed="true"] i {
+  background: currentColor;
+}
+.chip svg {
+  width: 16px;
+  height: 16px;
+}
+.moreOptions {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  align-items: end;
+}
+.moreOptions label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--sub);
+  min-width: 0;
+}
+.moreOptions label.tick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--field);
+  color: var(--ink);
+}
+.moreOptions :is(select, input:not([type="checkbox"], [type="range"], [type="color"])) {
+  width: 100%;
+}
+.moreOptions .pairInput {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.moreOptions .wide {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+}
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 34px;
+  justify-content: space-between;
+  color: var(--sub);
+  font-size: 14px;
+}
+.panel.strip:not(.plotPanel) {
+  padding: 14px 20px;
+}
+.strip bdi {
+  color: var(--ink);
+  font-weight: 650;
+}
+.strip > :has(> bdi:only-of-type) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  column-gap: 5px;
+}
+.aboutNumbers > summary {
+  font-size: 13.5px;
+}
+.aboutNumbers .hint:first-of-type {
+  margin-top: 0;
+}
+/* Maps, drawn or real. */
+.stage {
+  position: relative;
+  overflow: hidden;
+  background: var(--plot);
+  border-radius: 0 0 15px 15px;
+  min-width: 0;
+}
+.stage .dataSvg,
+.stage .stageMap {
+  height: clamp(380px, 62vh, 760px);
+  max-height: none;
+  width: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.figure:fullscreen .stage .dataSvg,
+.figure:fullscreen .stage .stageMap {
+  height: 84vh;
+}
+.stageCard {
+  position: absolute;
+  z-index: 3;
+  inset-inline-end: 14px;
+  bottom: 34px;
+  width: min(265px, calc(100% - 28px));
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 5px;
+  font-size: 13.5px;
+  box-shadow: 0 8px 26px #0417283d;
+}
+.stageCard.top {
+  inset-inline: 14px auto;
+  top: 14px;
+  bottom: auto;
+}
+.stageCard > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--sub);
+}
+.stageCard > div bdi {
+  color: var(--ink);
+  font-weight: 600;
+  text-align: end;
+}
+.stageCard .icon {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 6px;
+  width: 28px;
+  height: 28px;
+}
+.stageCard strong {
+  padding-inline-end: 26px;
+  font-size: 15px;
+}
+.stageCard .actions {
+  margin-top: 6px;
+}
+.stageNote {
+  position: absolute;
+  z-index: 2;
+  inset-inline-start: 14px;
+  bottom: 14px;
+  max-width: min(460px, calc(100% - 28px));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.stage .maplibregl-ctrl-group {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.stage .maplibregl-ctrl-group button {
+  display: block;
+  padding: 0;
+  border-radius: 0;
+}
+.stage .maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--line);
+}
+:root[data-theme="dark"] .stage .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+.stage .maplibregl-ctrl-attrib {
+  font-size: 10.5px;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  color: var(--sub);
+}
+.stage .maplibregl-ctrl-attrib a {
+  color: var(--sub);
+}
+.stage .maplibregl-ctrl-scale {
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  color: var(--ink);
+  border-color: var(--sub);
+}
+.scaleBar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 12.5px;
+  color: var(--sub);
+  padding: 11px 14px 14px;
+  border-top: 1px solid var(--line);
+}
+.scaleBar > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.scaleBar i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.scaleBar .steps {
+  display: inline-flex;
+}
+.scaleBar .steps i {
+  width: 18px;
+  height: 9px;
+  border-radius: 0;
+}
+/* Replay controls and the timeline. */
+.player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+.player .when {
+  font-size: 19px;
+  font-weight: 680;
+  min-width: 5.2em;
+}
+.player .search {
+  margin-inline-start: auto;
+  min-height: var(--field);
+}
+.tape {
+  position: relative;
+  direction: ltr;
+  height: 58px;
+  margin-top: 14px;
+  cursor: pointer;
+  touch-action: none;
+}
+.tape svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.tape .needle {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--ink);
+  pointer-events: none;
+}
+.tape .flag {
+  position: absolute;
+  top: -7px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--mark);
+  border: 1px solid var(--surface);
+}
+.tapeEnds {
+  direction: ltr;
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--sub);
+  margin-top: 5px;
+}
+.tapeLine {
+  position: relative;
+  direction: ltr;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--light);
+  margin-top: 8px;
+  overflow: hidden;
+}
+.tapeLine i {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+/* Detection matrix. */
+.heatGrid {
+  display: grid;
+  gap: 5px;
+  min-width: 560px;
+}
+.heatGrid b {
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  font-weight: 620;
+}
+.heatGrid b.col {
+  justify-content: center;
+  color: var(--sub);
+  text-align: center;
+  font-weight: 550;
+  font-size: 12px;
+}
+.heatGrid :is(button, span.cell) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 640;
+  line-height: 1.25;
+}
+.heatGrid.dense :is(button, span.cell) {
+  min-height: 30px;
+  font-size: 12px;
+}
+.heatGrid .none {
+  background: var(--light);
+  color: var(--sub);
+}
+.heatGrid button[aria-pressed="true"] {
+  outline: 3px solid var(--mark);
+  outline-offset: -1px;
+}
+.heatScroll {
+  overflow-x: auto;
+  padding: 3px;
+}
+/* Alerts. */
+.alertCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 200px);
+  gap: 8px 22px;
+  align-items: center;
+}
+.alertCard h3 {
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.alertCard p {
+  color: var(--sub);
+  font-size: 13.5px;
+  margin-top: 3px;
+}
+.alertCard .actions,
+.alertCard .all {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+.alertBars {
+  direction: ltr;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 42px;
+}
+.alertBars i {
+  flex: 1;
+  min-width: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--blue) 60%, var(--surface));
+}
+.sectionLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sectionLine h2 em {
+  font-style: normal;
+  color: var(--red);
+}
+@media (max-width: 650px) {
+  .hero {
+    padding: 17px;
+  }
+  .alertCard {
+    grid-template-columns: 100%;
+  }
+  .tile b {
+    font-size: 19px;
+  }
+  .optionRow :is(select, .chip, .primary) {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .optionEnd {
+    flex: 1 1 100%;
+  }
+  .stage .dataSvg,
+  .stage .stageMap {
+    height: 62vh;
+  }
+  .stageCard {
+    font-size: 12.5px;
+    padding: 11px 13px;
+  }
+  .player .search {
+    margin: 0;
+    flex: 1 1 100%;
+  }
+  .heatGrid {
+    min-width: 640px;
+  }
+}
+@media print {
+  .hero {
+    color: #142b42;
+    background: #f1f5f7;
+  }
+  .hero p {
+    color: #485f73;
+  }
+  .stageCard,
+  .stageNote,
+  .tape,
+  .player {
+    display: none;
+  }
+}
+.stageZoom {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.stageZoom .icon {
+  width: 33px;
+  height: 33px;
+}
+.stageNote.top {
+  bottom: auto;
+  top: 12px;
+}
+/* A real map keeps its scale and its credits below, and its zoom at the right, in every language. */
+.stage:has(> .stageMap) .stageNote {
+  left: 14px;
+  right: auto;
+  bottom: 48px;
+  max-width: min(460px, calc(100% - 74px));
+}
+.stage:has(> .stageMap) .stageNote.top {
+  bottom: auto;
+}
+.stage .maplibregl-ctrl-attrib,
+.stage .maplibregl-ctrl-attrib a {
+  background: var(--surface);
+  color: var(--sub);
+}
+.stage .maplibregl-ctrl-scale {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--sub);
+}
+.figure .tools {
+  margin: 0;
+}
+.figure .panelHead .inline {
+  gap: 8px;
+}
+
+.figureText {
+  padding: 16px 18px 18px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  line-height: 1.65;
+}
+.figureText .strip {
+  justify-content: flex-start;
+}
+.split > .figure > .plotPanel {
+  height: 100%;
+}
+
+/* Where something heavy waits for a press. */
+.reliefStart {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 54px 20px;
+  text-align: center;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--light);
+}
+
+.reliefStart svg:first-child {
+  color: var(--accent);
+}
+
+.reliefStart p,
+.reliefStart small {
+  margin: 0;
+  max-width: 62ch;
+  line-height: 1.65;
+}
+
+.chipDetails[open] {
+  flex-basis: 100%;
+}
+.chipDetails > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.chipDetails > summary svg {
+  width: 15px;
+  height: 15px;
+}
+.chipDetails[open] > summary svg {
+  rotate: 180deg;
+}
+.fleetView {
+  display: grid;
+  gap: 16px;
+  margin-top: 12px;
+}
+.panel > details:only-child > summary,
+details.panel > summary {
+  margin: 0;
+}
+details.panel[open] > summary {
+  margin-bottom: 14px;
+}
+.panel.edge > h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.sectionLine h2 em.none {
+  color: var(--sub);
+}
+.fit {
+  justify-self: start;
+  width: fit-content;
+}
+[dir="rtl"] .gradient {
+  transform: scaleX(-1);
+}

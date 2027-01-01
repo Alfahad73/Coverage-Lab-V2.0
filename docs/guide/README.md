@@ -9,7 +9,8 @@ What each page shows, why it's useful, and how to control it. Every picture come
 - **Station menu** (top left) switches station.
 - **Eye button** turns on privacy mode, which hides locations, names and aircraft before you share your screen.
 - **Moon button** changes between light and dark; the **bell** opens Alerts.
-- Analysis pages share one filter bar: **period**, **sector width**, **altitude** and **range method**. *Date, distance, comparison and reference* sets exact dates and a second station.
+- Analysis pages share one option bar: **period**, **altitude**, **layer** or **directions**, and a button for each other station. **Latest** reads the newest data, **Export** saves the page, and **More options** holds exact dates, distance, range method, the previous period and a reference station.
+- **Show on a real map**, on Coverage map and Flight replay, loads a street or satellite map only when pressed.
 
 A blank area can mean no aircraft flew there, not only poor reception. Most pages print their sample size (n); treat small samples with care.
 
@@ -23,7 +24,7 @@ A blank area can mean no aircraft flew there, not only poor reception. Most page
 
 ### Fleet overview
 
-The state of every station at a glance: fresh feeds, aircraft in view, messages per second and open alerts, then one row per station, and the selected station's coverage and receiver readings.
+One sentence says whether anything needs you. Each station then has its own verdict, compared with what is usual for that station at this hour, followed by what happened since your last visit.
 
 ![Fleet overview](images/fleet.png)
 
@@ -31,9 +32,12 @@ The state of every station at a glance: fresh feeds, aircraft in view, messages 
 
 **Controls**
 
-- **Customize**: chooses which cards appear.
-- **Station name**: selects that station for every page.
-- **Manage**: opens Stations to add, pause or edit one.
+- **Check this direction**: appears when one direction is weaker, and opens it. **Compare with yesterday** puts the day before beside it.
+- **Ignore until tomorrow**: puts that warning aside in this browser.
+- **Live coverage / Today's report**: open those pages for that station.
+- **All readings**: every number in cards you can choose, and a row for each station.
+
+The comparison starts after three days of recording. Until then the page says so.
 
 **Dark theme**: the moon button at the top, on every page.
 
@@ -93,7 +97,7 @@ The lowest altitude heard at each distance, as a 2D profile or a 3D shape around
 
 ### Coverage map
 
-Recorded positions on a 10 km grid around the station, with no geographic background, so it can be used without showing where the station is.
+Recorded positions on a 10 km grid around the station. It opens as a plain drawing, which does not show where the station is, and can be laid over a real map.
 
 ![Coverage map](images/map.png)
 
@@ -101,10 +105,11 @@ Recorded positions on a 10 km grid around the station, with no geographic backgr
 
 **Controls**
 
-- **Layer**: density, altitude, RSSI, unique cells, overlap, track handover, 3D altitude, reference gaps, direction or live aircraft.
-- **Opacity, Zoom, Reset**: adjust the picture; drag to pan.
-- **Station boxes**: show or hide each station.
-- **PNG**: saves the picture.
+- **Layer**: density, altitude, signal, only this station, shared cells, track handover, raised altitude, against the reference, range by direction or live aircraft.
+- **Click a cell**: shows its positions, lowest altitude and average signal.
+- **Show on a real map**: needs internet; **Satellite** switches the background and **Turn off map** releases it.
+- **Station buttons**: show or hide each station.
+- **Drag, wheel, + and −**: move and zoom. **PNG** saves the drawing.
 
 <a id="atlas"></a>
 
@@ -161,10 +166,11 @@ Recorded flights played back over the chosen period, for one or more stations.
 
 **Controls**
 
-- **Play / pause and slider**: run or seek.
-- **1× to 120×**: sets the speed.
-- **ICAO / Callsign**: follows one aircraft.
-- **Gap buttons**: jump to each recording gap.
+- **Play / pause and timeline**: run or jump to a moment. Bar height is the number of aircraft, and an empty stretch is a recording gap.
+- **Speed**: how fast time runs.
+- **Find a flight**: by callsign or ICAO address. **Click an aircraft** for its details and to follow it.
+- **Previous gap / Next gap**: jump to each recording gap.
+- **Show on a real map**: the same replay over streets or satellite imagery.
 
 ## Analysis
 
@@ -180,15 +186,15 @@ Typical (P50) and long-distance (P95) range for each direction, with the sample 
 
 **Controls**
 
-- **Sector**: 5° to 30° wide.
-- **Range method**: each position, peak per aircraft or peak per pass.
+- **Directions**: how many sectors to split the circle into.
+- **Range method**, in More options: each position, peak per aircraft or peak per pass.
 - **Direction list**: opens one sector's details.
 
 <a id="matrix"></a>
 
 ### Detection matrix
 
-Direction against distance, with passes and samples in every cell. With a second station as reference it also gives a detection rate.
+Direction against distance as a heatmap of passes, with the direction of shortest range named above it. With a second station as reference it shows the share of passes detected.
 
 ![Detection matrix](images/matrix.png)
 
@@ -196,8 +202,8 @@ Direction against distance, with passes and samples in every cell. With a second
 
 **Controls**
 
-- **Cell**: click for its sample and confidence interval.
-- **Reference**: choose a second station under *Date, distance, comparison and reference*.
+- **Cell**: click for its sample, then **Show on the map** or **Check the terrain here**.
+- **Independent reference**: choose a second station under **More options**.
 
 <a id="signal"></a>
 
@@ -280,7 +286,7 @@ Planned A/B tests, such as an old and a new antenna, each with its dates, setups
 
 ### Terrain & antenna
 
-A simulator for antenna height and position: horizon, line of sight to an aircraft, and the first obstacle.
+How far the ground lets the antenna see in every direction, what blocks each one, and what raising the antenna would add.
 
 ![Terrain & antenna](images/terrain.png)
 
@@ -288,9 +294,11 @@ A simulator for antenna height and position: horizon, line of sight to an aircra
 
 **Controls**
 
-- **Height, aircraft, bearing, profile**: set the case; **+2 / +5 / +10 m** are shortcuts.
-- **Candidate latitude / longitude**: test another site.
-- **SRTM · HGT**: loads terrain files from your computer.
+- **Read the terrain**: loads ground heights around the station. Nothing loads before that.
+- **Raise antenna**: compares now with 2, 5 or 10 m higher.
+- **Aircraft altitude**: low aircraft disappear behind hills first.
+- **Click a direction**: shows the ground along it and the rise that sets the limit. **Show on the 3D map** opens the surroundings.
+- **Try another place or your own terrain files**: tests another site, or works without internet from SRTM HGT files.
 
 <a id="markers"></a>
 
@@ -313,7 +321,7 @@ A log of changes: yours, and the gain steps the recorder noticed.
 
 ### Alerts
 
-Outages, storage problems, sudden drops and weak sectors, with when each began and ended.
+What needs you now comes first. Alerts that have ended follow, with repeats of the same thing on one line, a short explanation and when they happened.
 
 ![Alerts](images/alerts.png)
 
@@ -321,8 +329,11 @@ Outages, storage problems, sudden drops and weak sectors, with when each began a
 
 **Controls**
 
-- **Enable notifications**: browser notices while the page is open.
-- **Rules & delivery**: turn each rule on or off, set sensitivity, delay and quiet hours.
+- **Look into it**: opens the page that helps with that alert.
+- **Mute until tomorrow / Not a problem**: puts an alert aside in this browser.
+- **Stop alerting me for this**: turns that kind off for the station.
+- **Notifications**: browser notices while the page is open.
+- **Quiet / Balanced / Sensitive**: one choice for how easily a station alerts. The line below it opens every kind, quiet hours, channels and reports.
 - **Test locally**: checks a channel's message format without sending anything.
 - **Windows, Discord, Telegram, Email**: stay off until configured on the recorder's computer.
 

@@ -1,9 +1,14 @@
 import { ReportFiles } from "./ReportFiles.tsx";
 import { byRange, methods, rangeLabel, RangeNote, TimingInfo, GainProgress } from "./RangeMethods.tsx";
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { FileDown, Printer } from "lucide-react";
+import { Download, FileDown, Printer, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { csv, alarm, Section, Empty, get, More, useLab, useResource, useSaved, titles, type Translate } from "./shared.tsx";
-import { colors, download, pictureSvg, Rose, Geographic, type Site } from "./Figures.tsx";
+import { download, Rose, type Site } from "./Figures.tsx";
+import { CoverageMap, layerNames } from "./CoverageMap.tsx";
+import { Matrix } from "./Matrix.tsx";
+import { Replay } from "./Replay.tsx";
+import { usePaint } from "./palette.ts";
+import { sectorAt, sectorName, takeAim } from "./bearing.ts";
 import { dateInput, epoch, useStation } from "./Fleet.tsx";
 import type { Result } from "../../../src/fleet/worker.ts";
 import type { Metric, RangeMethod } from "../../../src/fleet/study.ts";
@@ -12,7 +17,7 @@ import type { Report } from "../../../src/server/analysis.ts";
 type Sample = Site["total"];
 const floors = ["< 5,000 ft", "5,000 – 10,000 ft", "10,000 – 20,000 ft", "20,000 – 30,000 ft", "≥ 30,000 ft", "—"];
 const limits = [-2000, 5000, 10000, 20000, 30000, 100000];
-const stepName = (a: number, step: number) => a * step + "°–" + (a + 1) * step + "°";
+const stepName = (a: number, step: number, dirs?: string[]) => (dirs ? sectorName(a, step, dirs) : a * step + "°–" + (a + 1) * step + "°");
 function ratio(a: Sample | undefined, n: (v?: number | null, p?: number) => string) {
   return a?.ref.rate == null ? "—" : n(a.ref.rate, 1) + "%";
 }
@@ -84,14 +89,14 @@ export function Readings({ labels, values, title }: { labels: string[]; values: 
     </Section>
   );
 }
-function Bars({ labels, values }: { labels: string[]; values: (number | null)[] }) {
+function Bars({ labels, values, digits = 1 }: { labels: string[]; values: (number | null)[]; digits?: number }) {
   const { n } = useLab();
   const m = Math.max(1, ...values.map((v) => Math.abs(v ?? 0)));
   return (
     <div className="vbars">
       {values.map((v, i) => (
-        <div key={i} title={labels[i] + " · " + n(v, 1)}>
-          <small>{n(v, 1)}</small>
+        <div key={i} title={labels[i] + " · " + n(v, digits)}>
+          <small>{n(v, digits)}</small>
           <i style={{ height: v === null ? 0 : (Math.abs(v) * 90) / m + "px" }} />
           <span>{labels[i]}</span>
         </div>
@@ -100,7 +105,7 @@ function Bars({ labels, values }: { labels: string[]; values: (number | null)[] 
   );
 }
 function Signal({ data }: { data: Result }) {
-  const { t, n, dist } = useLab(),
+  const { t, n, dist, dirs } = useLab(),
     s = data.sites[0]!,
     v = data.summary[0]!;
   return (
@@ -140,7 +145,7 @@ function Signal({ data }: { data: Result }) {
         sub={t("Lower edge in dBFS · count", "الحد الأدنى بالديسيبل · عدد القراءات", "Borne basse en dBFS · nombre")}
       >
         {s.histogram.length ? (
-          <Bars labels={s.histogram.map(([k]) => String(k))} values={s.histogram.map(([, v]) => v)} />
+          <Bars labels={s.histogram.map(([k]) => String(k))} values={s.histogram.map(([, v]) => v)} digits={0} />
         ) : (
           <Empty>—</Empty>
         )}
@@ -159,120 +164,9 @@ function Signal({ data }: { data: Result }) {
       <Readings title={t("By altitude", "حسب الارتفاع", "Par altitude")} labels={floors} values={s.heights} />
       <Readings
         title={t("By bearing", "حسب الاتجاه", "Par azimut")}
-        labels={s.sectors.map((_, i) => stepName(i, data.step))}
+        labels={s.sectors.map((_, i) => stepName(i, data.step, dirs))}
         values={s.sectors}
       />
-    </>
-  );
-}
-function Matrix({ s, step, prior }: { s: Site; step: number; prior?: Site }) {
-  const { t, n, dist } = useLab(),
-    [chosen, set] = useState<number | null>(null);
-  const key = chosen ?? Number(Object.entries(s.cells).sort((a, b) => b[1].n - a[1].n)[0]?.[0] ?? 0),
-    m = s.cells[key],
-    old = prior?.cells[key];
-  const ref = s.total.ref.total > 0;
-  const few = t("Insufficient data", "بيانات غير كافية", "Données insuffisantes");
-  const desc = ref
-    ? t(
-        "Matched / reference · minimum 20 passes per cell",
-        "المطابق / المرجع · 20 عبورًا على الأقل للخلية",
-        "Appariés / référence · 20 passages minimum",
-      )
-    : t(
-        "Recorded passes only · traffic and reception cannot be separated without an independent reference.",
-        "عبورات مرصودة فقط · لا يمكن فصل أثر حركة الطيران عن الاستقبال دون مرجع مستقل.",
-        "Passages reçus uniquement · impossible de distinguer trafic et réception sans référence indépendante.",
-      );
-  return (
-    <>
-      <Section
-        title={desc}
-        sub={t(
-          "Select a cell for its sample and interval",
-          "اختر خلية لفحص عينتها وفترة الثقة",
-          "Choisissez une case pour inspecter les mesures",
-        )}
-      >
-        <div className="matrixScroll">
-          <div className="matrix" dir="ltr">
-            <b>°</b>
-            {s.distances.map((_, i) => (
-              <b key={i}>{i === 11 ? "≥ " + dist(550) : dist(i * 50) + " – " + dist(i * 50 + 50)}</b>
-            ))}
-            {s.sectors.flatMap((row, i) => [
-              <b key={"d" + i}>{stepName(i, step)}</b>,
-              ...s.distances.map((_, col) => {
-                const k = i * 12 + col,
-                  v = s.cells[k],
-                  r = v?.ref.rate;
-                return (
-                  <button
-                    key={k}
-                    aria-pressed={k === key}
-                    onClick={() => set(k)}
-                    className={!v ? "" : ref ? (r == null ? "" : r >= 85 ? "high" : r >= 60 ? "mid" : "low") : "mid"}
-                  >
-                    {ref ? ratio(v, n) : n(v?.passes)}
-                    <small>{ref ? (v ? v.ref.matched + " / " + v.ref.total : "—") : "n " + n(v?.n)}</small>
-                  </button>
-                );
-              }),
-            ])}
-          </div>
-        </div>
-        <div className="specs compact">
-          <div>
-            {stepName(Math.floor(key / 12), step)}
-            <bdi>{dist((key % 12) * 50)} +</bdi>
-          </div>
-          <div>
-            {t("Passes", "عبورات", "Passages")}
-            <bdi>{n(m?.passes)}</bdi>
-          </div>
-          <div>
-            {t("Previous period", "الفترة السابقة", "Période précédente")}
-            <bdi>{n(old?.passes)}</bdi>
-          </div>
-          <div>
-            {t("Reference", "المرجع", "Référence")}
-            <bdi>{m?.ref.total ? ratio(m, n) + " · " + m.ref.matched + "/" + m.ref.total : "—"}</bdi>
-          </div>
-          <div>
-            95% · Wilson ≈<bdi>{m?.ref.ci ? m.ref.ci.map((v) => n(v, 1) + "%").join(" – ") : few}</bdi>
-          </div>
-          <div>
-            {t("Aircraft / effective n", "الطائرات / الحجم الفعّال", "Avions / n effectif")}
-            <bdi>{m?.ref.total ? n(m.ref.aircraft) + " / " + n(m.ref.effective, 1) : "—"}</bdi>
-          </div>
-          <div>
-            {t("Confidence", "الثقة", "Confiance")}
-            <bdi>
-              {m?.ref.rate == null
-                ? few
-                : m.ref.confidence === "high"
-                  ? t("High", "مرتفعة", "Élevée")
-                  : m.ref.confidence === "low"
-                    ? t("Low", "منخفضة", "Faible")
-                    : t("Moderate", "متوسطة", "Moyenne")}
-            </bdi>
-          </div>
-        </div>
-        <p className="hint">
-          {t(
-            "Repeated visits by one aircraft reduce the effective sample. Approximate Wilson bounds use (Σ visits)² / Σ visits² grouped by address. At least 20 visits and 5 effective observations are required. Confidence also considers timing, continuity, overlap and reference quality.",
-            "يقل حجم العينة الفعّال عند تكرار الطائرة. تستخدم حدود ويلسون التقريبية مربع مجموع العبورات مقسومًا على مجموع مربعاتها لكل عنوان. يلزم 20 عبورًا و5 مشاهدات فعّالة. تراعي الثقة أيضًا التوقيت والاستمرارية والتزامن وجودة المرجع.",
-            "Les passages répétés réduisent l’effectif. Wilson approximatif avec (Σ visites)² / Σ visites² par adresse. Minimum 20 passages et 5 observations effectives. La confiance tient compte des horloges, de la continuité, du chevauchement et de la référence.",
-          )}
-        </p>
-        <p className="hint">
-          {t(
-            "Direct ADS-B only for matching · same ICAO within 3 s, 2.5 km and 1,500 ft if known. Two fixes per reference visit. A reference is a sample, not all air traffic.",
-            "المطابقة للرصد المباشر فقط · معرّف ICAO نفسه خلال 3 ث و2.5 كم و1500 قدم عند توفرها. يتطلب العبور المرجعي موضعين. المرجع عيّنة من حركة الطيران.",
-            "ADS-B direct · même ICAO à 3 s, 2,5 km et 1 500 ft si connu. Deux positions par passage de référence. La référence est un échantillon.",
-          )}
-        </p>
-      </Section>
     </>
   );
 }
@@ -357,7 +251,7 @@ function GainDetail({ data }: { data: Result }) {
     </>
   );
 }
-function Compare({ r, names }: { r: Result & { ids: string[] }; names: string[] }) {
+function Compare({ r, names, layer, opacity, palette }: { r: Result & { ids: string[] }; names: string[]; layer: number; opacity: number; palette: string[] }) {
   const { t, n, dist, overview, time } = useLab();
   const [together, set] = useState(true);
   return (
@@ -499,24 +393,29 @@ function Compare({ r, names }: { r: Result & { ids: string[] }; names: string[] 
           <Empty>—</Empty>
         )}
       </Section>
-      <Geographic data={r} names={names} />
+      <CoverageMap data={r} names={names} layer={layer} opacity={opacity} palette={palette} hideFirst={false} />
     </>
   );
 }
 
-export function Publish({ children, title }: { children: ReactNode; title: string }) {
+/** A report that can be saved. With `open` the page's own Export button shows or hides the formats. */
+export function Publish({ children, title, open }: { children: ReactNode; title: string; open?: boolean }) {
   const body = useRef<HTMLDivElement>(null);
-  const { t, lang, mask, toggleMask } = useLab();
-  const [preview, show] = useState(false);
+  const { t, lang, mask, toggleMask } = useLab(),
+    paint = usePaint();
+  const [own, show] = useState(false);
+  const preview = open ?? own;
   function snapshot() {
     const el = body.current!.cloneNode(true) as HTMLElement;
-    el.querySelectorAll(".matrix button").forEach((x) => {
+    el.querySelectorAll(".heatGrid button").forEach((x) => {
       const v = document.createElement("span");
-      v.className = x.className;
+      v.className = "cell " + x.className;
+      v.title = (x as HTMLElement).title;
+      v.style.cssText = (x as HTMLElement).style.cssText;
       v.textContent = x.textContent;
       x.replaceWith(v);
     });
-    el.querySelectorAll("button,select,input,form,.noPrint,.mapOptions,.icon,.link,script").forEach((x) => x.remove());
+    el.querySelectorAll("button,select,input,form,.noPrint,.icon,.link,.stageMap,.stageCard,.stageNote,script").forEach((x) => x.remove());
     el.querySelectorAll("svg:not(.dataSvg)").forEach((x) => x.remove());
     const tables = Array.from(el.querySelectorAll("table"), (tbl) =>
       Array.from(tbl.querySelectorAll("tr"), (tr) => Array.from(tr.cells, (td) => td.textContent ?? "")),
@@ -526,7 +425,7 @@ export function Publish({ children, title }: { children: ReactNode; title: strin
       language: lang,
       masked: mask,
       period: el.querySelector(".reportStamp")?.textContent ?? null,
-      chartSamples: Array.from(el.querySelectorAll(".vbars>div,.matrix span"), (x) => x.getAttribute("title") || x.textContent),
+      chartSamples: Array.from(el.querySelectorAll(".vbars>div,.heatGrid span"), (x) => x.getAttribute("title") || x.textContent),
       measures: Array.from(el.querySelectorAll(".specs>div,.hint,h2,.notice,.kv"), (x) => x.textContent),
       tables,
     };
@@ -538,7 +437,9 @@ export function Publish({ children, title }: { children: ReactNode; title: strin
     doc.head.prepend(meta);
     const style = doc.createElement("style");
     style.textContent =
-      "body{font:15px/1.65 Arial;color:#10273c;max-width:1120px;margin:22px auto;padding:0 24px}section,.panel{break-inside:avoid;margin:22px 0}table{font-size:12px;border-collapse:collapse;width:100%}td,th{padding:5px;border-bottom:1px solid #cde;text-align:start}th{background:#e1f5f4}.tableWrap{overflow:auto}.specs{display:flex;flex-wrap:wrap;gap:12px}.specs bdi,.specs b{display:block;font-weight:700}.figure,.plotPanel{background:#10273c;color:white;padding:8px;border-radius:14px}.dataSvg{display:block;width:100%;max-height:460px}.hint{color:#416178}.vbars{display:flex;align-items:end;gap:8px}.vbars i{display:block;background:#008c82}.scaleLegend span{margin:10px}.scaleLegend i{display:inline-block;width:14px;height:9px;margin:4px}.matrix{display:grid;grid-template-columns:repeat(13,1fr);font-size:11px}.matrix small{display:block}.high,.mid,.low{background:#c8eee6}";
+      "body{font:15px/1.65 Arial;color:#10273c;max-width:1120px;margin:22px auto;padding:0 24px}section,.panel{break-inside:avoid;margin:22px 0}table{font-size:12px;border-collapse:collapse;width:100%}td,th{padding:5px;border-bottom:1px solid #cde;text-align:start}th{background:#e1f5f4}.tableWrap{overflow:auto}.specs{display:flex;flex-wrap:wrap;gap:12px}.specs bdi,.specs b{display:block;font-weight:700}.dataSvg{display:block;width:100%;max-height:460px;border-radius:14px;background:" +
+      paint.bg +
+      "}.strip{display:flex;flex-wrap:wrap;gap:8px 28px}.strip bdi{font-weight:700}.scaleBar{display:flex;flex-wrap:wrap;gap:14px;font-size:13px}.scaleBar i{display:inline-block;width:14px;height:9px;margin:0 3px}.edge{border-inline-start:6px solid #0a8f80;padding-inline-start:14px}.hint{color:#416178}.vbars{display:flex;align-items:end;gap:8px}.vbars i{display:block;background:#007e76}.scaleLegend span{margin:10px}.scaleLegend i{display:inline-block;width:14px;height:9px;margin:4px}.heatGrid{display:grid;gap:4px;font-size:12px}.heatGrid span{padding:8px 2px;text-align:center;border-radius:6px}.heatGrid .none{background:#eef3f6}";
     doc.head.append(style);
     const h = doc.createElement("h1");
     h.textContent = title;
@@ -566,29 +467,33 @@ export function Publish({ children, title }: { children: ReactNode; title: strin
   };
   return (
     <div className="pub">
-      <div className="panel shareBar noPrint">
-        <button className="secondary" onClick={toggleMask}>
-          {mask ? "✓ " : ""}
-          {t("Privacy", "الخصوصية", "Confidentialité")}
-        </button>
-        <button className="primary" onClick={() => show(!preview)}>
-          <FileDown />
-          {t("Preview & export", "معاينة وتصدير", "Aperçu et export")}
-        </button>
-        {preview && (
-          <>
-            {["csv", "json", "html"].map((x) => (
-              <button className="secondary" key={x} onClick={() => save(x)}>
-                {x.toUpperCase()}
-              </button>
-            ))}
-            <button className="secondary" onClick={() => window.print()}>
-              <Printer />
-              PDF
+      {(open === undefined || open) && (
+        <div className="panel shareBar noPrint">
+          <button className="chip" aria-pressed={mask} onClick={toggleMask}>
+            <i />
+            {t("Privacy", "الخصوصية", "Confidentialité")}
+          </button>
+          {open === undefined && (
+            <button className="primary" aria-expanded={own} onClick={() => show(!own)}>
+              <FileDown />
+              {t("Preview & export", "معاينة وتصدير", "Aperçu et export")}
             </button>
-          </>
-        )}
-      </div>
+          )}
+          {preview && (
+            <>
+              {["csv", "json", "html"].map((x) => (
+                <button className="secondary" key={x} onClick={() => save(x)}>
+                  {x.toUpperCase()}
+                </button>
+              ))}
+              <button className="secondary" onClick={() => window.print()}>
+                <Printer />
+                PDF
+              </button>
+            </>
+          )}
+        </div>
+      )}
       {preview && (
         <>
           <p className="notice noPrint">
@@ -614,7 +519,7 @@ export function Publish({ children, title }: { children: ReactNode; title: strin
   );
 }
 function Changes({ a, b, names }: { a: Result; b: Result; names: string[] }) {
-  const { t, n, dist, km, u } = useLab(),
+  const { t, n, dist, dirs } = useLab(),
     x = byRange(a, "pass")!.sites[0]!,
     y = byRange(b, "pass")!.sites[0]!;
   const pct = (z: Site, r: Result) => z.covered / (r.to - r.from);
@@ -670,7 +575,7 @@ function Changes({ a, b, names }: { a: Result; b: Result; names: string[] }) {
           rows={[...x.sectors, ...x.heights].map((v, i) => {
             const w = [...y.sectors, ...y.heights][i]!;
             return [
-              i < x.sectors.length ? stepName(i, a.step) : floors[i - x.sectors.length],
+              i < x.sectors.length ? stepName(i, a.step, dirs) : floors[i - x.sectors.length],
               dist(v.p95, 1),
               dist(w.p95, 1),
               diff(
@@ -728,7 +633,7 @@ export function MarkerPassComparison({
   const b = useStudy(ids, after, after + duration, args);
   const title = t("Pass-based comparison", "مقارنة العبورات", "Comparaison des passages");
   return !run ? (
-    <button className="secondary" onClick={() => start(true)}>
+    <button className="secondary fit" onClick={() => start(true)}>
       {title}
     </button>
   ) : a.data && b.data ? (
@@ -842,24 +747,37 @@ function Archives() {
 }
 
 export function Lab() {
-  const { page, t, u, n, dist, time, station, list, mask, zone, overview, dirs } = useLab();
+  const { page, t, n, dist, time, station, list, mask, zone, dirs, hidePlanes } = useLab(),
+    paint = usePaint();
   const [basis, setBasis] = useSaved<RangeMethod>("range-basis", "position", (v) => methods.some((k) => k === v));
   const [duration, setDuration] = useSaved("period", 3600, (v) => [600, 3600, 21600, 86400, 604800].includes(Number(v)));
-  const [step, divide] = useSaved("division", 15, (v) => [5, 10, 15, 30].includes(Number(v)));
+  const [step, divide] = useSaved(
+    page === "matrix" ? "division-matrix" : "division",
+    page === "matrix" ? 45 : 15,
+    (v) => [5, 10, 15, 30, 45].includes(Number(v)),
+  );
   const [end, finish] = useState(() => Math.floor(Date.now() / 1000));
   const [custom, setCustom] = useState<number[] | null>(null),
     [level, alt] = useSaved("level", 0, (v) => Number.isInteger(v) && Number(v) >= 0 && Number(v) <= 6);
   const [range, change] = useState([0, 1301]),
     [customHeight, bounds] = useState([0, 5000]);
+  const [aim] = useState(() => (page === "direction" ? takeAim() : null));
   const [direct, only] = useState(false),
-    [selected, focus] = useState<number | null>(null),
+    [selected, focus] = useState<number | null>(aim ? sectorAt(aim.bearing, step) : null),
     [view, pick] = useState(0);
+  const [more, expand] = useState(false),
+    [exporting, share] = useState(false),
+    [layer, paintBy] = useSaved("map-layer", 0, (v) => Number.isInteger(v) && Number(v) >= 0 && Number(v) <= 9),
+    [opacity, fade] = useState(0.9),
+    [tints, tint] = useState<Record<number, string>>({}),
+    [hideFirst, hide] = useState(false);
+  const palette = paint.series.map((c, i) => tints[i] ?? c);
   const others = list.stations.filter((s) => s.id !== station.id && s.demo === station.demo);
   const [chosen, choose] = useState<string[]>(
-    page === "overlap" || page === "map" || page === "replay" ? others.slice(0, 11).map((s) => s.id) : [],
+    page === "overlap" ? others.slice(0, 11).map((s) => s.id) : [],
   );
   const [ref, reference] = useState(""),
-    [before, compare] = useState(page === "matrix" || page === "direction");
+    [before, compare] = useState<"" | "period" | "day">(aim?.versus ?? (page === "matrix" || page === "direction" ? "period" : ""));
   const ids = Array.from(new Set([station.id, ...(ref ? [ref] : []), ...chosen])).slice(0, 12);
   const names = ids.map((id) => list.stations.find((a) => a.id === id)?.name ?? "—");
   const low = level === 6 ? customHeight[0]! : level ? limits[level - 1]! : -2000,
@@ -873,10 +791,13 @@ export function Lab() {
       min: String(range[0]),
       max: String(range[1]),
     }) +
-    (page === "replay" && !mask ? "&replay=1" : "") +
+    (page === "replay" && !mask && !hidePlanes ? "&replay=1" : "") +
     (direct ? "&direct=1" : "");
   const a = useStudy(ids, from!, to!, params, !!ref);
-  const b = useStudy(before ? [station.id, ...(ref ? [ref] : [])] : [], 2 * from! - to!, from!, params, !!ref);
+  // Yesterday only makes sense for periods that do not reach into it.
+  const byDay = before === "day" && to! - from! <= 86400,
+    back = byDay ? 86400 : to! - from!;
+  const b = useStudy(before ? [station.id, ...(ref ? [ref] : [])] : [], from! - back, to! - back, params, !!ref);
   const data = useMemo(() => byRange(a.data, basis), [a.data, basis]),
     site = data?.sites[0],
     previous = useMemo(() => byRange(b.data, basis)?.sites[0], [b.data, basis]),
@@ -890,19 +811,78 @@ export function Lab() {
   const pageTitle = titles(t)[page];
   const modes = [titles(t).direction, titles(t).signal, titles(t).gain, titles(t).overlap, titles(t).diagnostics, titles(t).map];
   const screen = page === "exports" ? ["direction", "signal", "gain", "overlap", "diagnostics", "map"][view] : page;
-  const relative = t("Previous period", "الفترة السابقة", "Période précédente");
+  const relative = byDay
+    ? t("Same time yesterday", "الوقت نفسه بالأمس", "Même heure hier")
+    : t("Previous period", "الفترة السابقة", "Période précédente");
   const missing = t(
     "No detailed data in this interval. Choose a recorded interval.",
     "لا توجد تفاصيل لهذه الفترة. اختر فترة مسجلة.",
     "Aucune mesure détaillée. Choisissez une période enregistrée.",
   );
   const summary = useStation();
+  const onMap = screen === "map" || page === "overlap",
+    sectored = page === "matrix" || page === "direction",
+    stationed = page === "map" || page === "replay" || page === "overlap";
+  const directions = (
+    <select
+      aria-label={t("Directions", "الاتجاهات", "Directions")}
+      value={step}
+      onChange={(e) => {
+        divide(+e.target.value);
+        focus(null);
+      }}
+    >
+      {[45, 30, 15, 10, 5].map((s) => (
+        <option value={s} key={s}>
+          {t(`${360 / s} directions`, s === 45 ? "8 اتجاهات" : `${360 / s} اتجاهًا`, `${360 / s} directions`)}
+        </option>
+      ))}
+    </select>
+  );
+  const chipOf = (x: (typeof others)[number]) => (
+    <button
+      className="chip"
+      key={x.id}
+      aria-pressed={chosen.includes(x.id)}
+      onClick={() => {
+        const next = chosen.includes(x.id) ? chosen.filter((k) => k !== x.id) : [...chosen, x.id];
+        choose(next);
+        if (!next.length) hide(false);
+      }}
+    >
+      <i />
+      {x.name}
+    </button>
+  );
+  const strip = site && (
+    <div className="panel strip">
+      <span>
+        {t("Positions", "المواضع", "Positions")}
+        <bdi>{site.frames || site.legacy ? n(site.total.n) : "—"}</bdi>
+      </span>
+      <span>
+        P50 / P95
+        <bdi>
+          {dist(site.total.p50)} / {dist(site.total.p95)}
+        </bdi>
+      </span>
+      <span>
+        {t("Signal", "الإشارة", "Signal")}
+        <bdi>{n(site.total.rssi, 1)} dBFS</bdi>
+      </span>
+      <span>
+        {t("Continuity", "الاستمرارية", "Continuité")}
+        <bdi>{n(site.total.continuity, 1)}%</bdi>
+      </span>
+    </div>
+  );
+  const picture = screen === "map" || screen === "replay";
   return (
     <>
-      <div className="panel filterBox noPrint">
-        <div className="inline wrap">
+      <div className="panel optionBar noPrint">
+        <div className="optionRow">
           {page === "exports" && (
-            <select value={view} onChange={(e) => pick(+e.target.value)}>
+            <select aria-label={t("Report", "التقرير", "Rapport")} value={view} onChange={(e) => pick(+e.target.value)}>
               {modes.map((m, i) => (
                 <option key={m} value={i}>
                   {m}
@@ -919,133 +899,111 @@ export function Lab() {
                 setDuration(d);
                 setCustom(null);
                 finish(Math.floor(Date.now() / 1000));
-              } else setCustom([from!, to!]);
+              } else {
+                setCustom([from!, to!]);
+                expand(true);
+              }
             }}
           >
-            {[600, 3600, 21600, 86400, 604800, 0].map((d, i) => (
+            {(
+              [
+                [600, t("Last 10 minutes", "آخر 10 دقائق", "10 dernières minutes")],
+                [3600, t("Last hour", "آخر ساعة", "Dernière heure")],
+                [21600, t("Last 6 hours", "آخر 6 ساعات", "6 dernières heures")],
+                [86400, t("Last 24 hours", "آخر 24 ساعة", "24 dernières heures")],
+                [604800, t("Last 7 days", "آخر 7 أيام", "7 derniers jours")],
+                [0, t("Chosen dates", "تواريخ محددة", "Dates choisies")],
+              ] as const
+            ).map(([d, label]) => (
               <option key={d} value={d}>
-                {["10 min", "1 h", "6 h", "24 h", "7 d", t("Custom", "مخصص", "Personnalisé")][i]}
+                {label}
               </option>
             ))}
           </select>
           <select
-            aria-label={t("Sector", "القطاع", "Secteur")}
-            value={step}
+            aria-label={t("Altitude", "الارتفاع", "Altitude")}
+            value={level}
             onChange={(e) => {
-              divide(+e.target.value);
-              focus(null);
+              alt(+e.target.value);
+              if (+e.target.value === 6) expand(true);
             }}
           >
-            {[5, 10, 15, 30].map((s) => (
-              <option value={s} key={s}>
-                {s}°
-              </option>
-            ))}
-          </select>
-          <select aria-label={t("Altitude", "الارتفاع", "Altitude")} value={level} onChange={(e) => alt(+e.target.value)}>
             {[
               t("All altitudes", "كل الارتفاعات", "Toutes altitudes"),
               ...floors.slice(0, 5),
-              t("Custom · ft", "مخصص · قدم", "Personnalisé · ft"),
+              t("Chosen altitudes", "ارتفاعات محددة", "Altitudes choisies"),
             ].map((s, i) => (
               <option key={s} value={i}>
                 {s}
               </option>
             ))}
           </select>
-          <select
-            aria-label={t("Range method", "طريقة قياس المدى", "Méthode de portée")}
-            value={basis}
-            onChange={(e) => setBasis(e.target.value as RangeMethod)}
-          >
-            {methods.map((k) => (
-              <option key={k} value={k}>
-                P95 · {rangeLabel(t, k)}
-              </option>
-            ))}
-          </select>
-          {level === 6 &&
-            [0, 1].map((k) => (
-              <input
-                key={k}
-                className="smallNum"
-                type="number"
-                value={customHeight[k]}
-                onChange={(e) => bounds(customHeight.map((x, i) => (i === k ? +e.target.value : x)))}
-              />
-            ))}
+          {onMap && (
+            <select aria-label={t("Map layer", "طبقة الخريطة", "Couche")} value={layer} onChange={(e) => paintBy(+e.target.value)}>
+              {layerNames(t).map((s, i) => (
+                <option key={s} value={i}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          )}
+          {sectored && directions}
+          {stationed && (
+            <>
+              {page === "map" && others.length > 0 && (
+                <button className="chip" aria-pressed={!hideFirst} onClick={() => chosen.length && hide(!hideFirst)}>
+                  <i />
+                  {station.name}
+                </button>
+              )}
+              {others.slice(0, 4).map(chipOf)}
+            </>
+          )}
           <button
-            className="secondary"
+            className="chip"
+            title={t("Load the latest readings", "تحميل أحدث القراءات", "Charger les dernières mesures")}
             onClick={() => {
               setCustom(null);
               finish(Math.floor(Date.now() / 1000));
               a.reload();
             }}
           >
+            <RefreshCw />
             {t("Latest", "الأحدث", "Actualiser")}
           </button>
-          <button className="link" onClick={month}>
-            {t("Last month", "الشهر السابق", "Mois précédent")}
+          <div className="optionEnd">
+          <button className="chip" aria-expanded={more} onClick={() => expand(!more)}>
+            <SlidersHorizontal />
+            {t("More options", "خيارات إضافية", "Plus d’options")}
           </button>
+          <button className="primary" aria-expanded={exporting} onClick={() => share(!exporting)}>
+            <Download />
+            {t("Export", "تصدير", "Exporter")}
+          </button>
+          </div>
         </div>
-        <details open={!!custom}>
-          <summary>
-            {t(
-              "Date, distance, comparison and reference",
-              "التاريخ والمسافة والمقارنة والمرجع",
-              "Date, distance, comparaison et référence",
-            )}
-          </summary>
-          <form
-            key={from + "-" + to}
-            className="inline wrap"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const form = new FormData(e.currentTarget),
-                a = epoch(String(form.get("start"))),
-                b = epoch(String(form.get("end")));
-              if (b > a && b - a <= 32 * 86400) {
-                setCustom([a, b]);
-                change([+form.get("min")!, +form.get("max")!]);
-              }
-            }}
-          >
+        {more && (
+          <div className="moreOptions">
             <label>
-              {t("From · device time", "من · توقيت الجهاز", "Début · appareil")}
-              <input type="datetime-local" name="start" required defaultValue={dateInput(from!)} />
+              {t("Range method", "طريقة قياس المدى", "Méthode de portée")}
+              <select value={basis} onChange={(e) => setBasis(e.target.value as RangeMethod)}>
+                {methods.map((k) => (
+                  <option key={k} value={k}>
+                    P95 · {rangeLabel(t, k)}
+                  </option>
+                ))}
+              </select>
             </label>
-            <label>
-              {t("To", "إلى", "Fin")}
-              <input type="datetime-local" name="end" required defaultValue={dateInput(to!)} />
-            </label>
-            <label>
-              km <input type="number" className="smallNum" name="min" defaultValue={range[0]} min="0" /> –{" "}
-              <input type="number" className="smallNum" name="max" defaultValue={range[1]} min="1" />
-            </label>
-            <button className="secondary">{t("Apply · ≤ 32 days", "تطبيق · حتى 32 يومًا", "Appliquer · ≤ 32 jours")}</button>
-          </form>
-          <div className="inline wrap">
-            <label>
-              <input type="checkbox" checked={direct} onChange={() => only(!direct)} /> ADS-B
-            </label>
-            <label>
-              <input type="checkbox" checked={before} onChange={() => compare(!before)} />
-              {relative}
-            </label>
-            {others.map((x) => (
-              <label key={x.id}>
-                <input
-                  type="checkbox"
-                  checked={chosen.includes(x.id)}
-                  onChange={() => choose(chosen.includes(x.id) ? chosen.filter((k) => k !== x.id) : [...chosen, x.id])}
-                />
-                {x.name}
+            {!sectored && (
+              <label>
+                {t("Directions", "الاتجاهات", "Directions")}
+                {directions}
               </label>
-            ))}
+            )}
             <label>
-              {t("Independent reference", "مرجع مستقل", "Référence indépendante")}{" "}
-              <select value={ref} onChange={(e) => reference(e.target.value)}>
-                <option value="">—</option>
+              {t("Independent reference", "مرجع مستقل", "Référence indépendante")}
+              <select value={ref} disabled={!others.length} onChange={(e) => reference(e.target.value)}>
+                <option value="">{t("None", "بدون", "Aucune")}</option>
                 {others.map((x) => (
                   <option key={x.id} value={x.id}>
                     {x.name}
@@ -1053,8 +1011,85 @@ export function Lab() {
                 ))}
               </select>
             </label>
+            {level === 6 && (
+              <label>
+                {t("Altitude · ft", "الارتفاع · قدم", "Altitude · ft")}
+                <span className="pairInput">
+                  {[0, 1].map((k) => (
+                    <input
+                      key={k}
+                      type="number"
+                      value={customHeight[k]}
+                      onChange={(e) => bounds(customHeight.map((x, i) => (i === k ? +e.target.value : x)))}
+                    />
+                  ))}
+                </span>
+              </label>
+            )}
+            {onMap && (
+              <label>
+                {t("Opacity", "الشفافية", "Opacité")}
+                <input type="range" min=".2" max="1" step=".05" value={opacity} onChange={(e) => fade(+e.target.value)} />
+              </label>
+            )}
+            <div className="wide">
+              <label className="tick">
+                <input type="checkbox" checked={direct} onChange={() => only(!direct)} />
+                {t("Direct ADS-B only", "رصد ADS-B المباشر فقط", "ADS-B direct seulement")}
+              </label>
+              <label className="tick">
+                {t("Compare with", "مقارنة مع", "Comparer à")}
+                <select value={before} onChange={(e) => compare(e.target.value as typeof before)}>
+                  <option value="">{t("Nothing", "بلا مقارنة", "Rien")}</option>
+                  <option value="period">{t("Previous period", "الفترة السابقة", "Période précédente")}</option>
+                  <option value="day">{t("Same time yesterday", "الوقت نفسه بالأمس", "Même heure hier")}</option>
+                </select>
+              </label>
+              {(stationed ? others.slice(4) : others).map(chipOf)}
+              {onMap &&
+                names.map((v, i) => (
+                  <label className="tick" key={i}>
+                    <input type="color" value={palette[i]} onChange={(e) => tint({ ...tints, [i]: e.target.value })} />
+                    {v}
+                  </label>
+                ))}
+            </div>
+            <form
+              key={from + "-" + to}
+              className="wide"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const form = new FormData(e.currentTarget),
+                  a = epoch(String(form.get("start"))),
+                  b = epoch(String(form.get("end")));
+                if (b > a && b - a <= 32 * 86400) {
+                  setCustom([a, b]);
+                  change([+form.get("min")!, +form.get("max")!]);
+                }
+              }}
+            >
+              <label>
+                {t("From · device time", "من · توقيت الجهاز", "Début · appareil")}
+                <input type="datetime-local" name="start" required defaultValue={dateInput(from!)} />
+              </label>
+              <label>
+                {t("To", "إلى", "Fin")}
+                <input type="datetime-local" name="end" required defaultValue={dateInput(to!)} />
+              </label>
+              <label>
+                {t("Distance · km", "المسافة · كم", "Distance · km")}
+                <span className="pairInput">
+                  <input type="number" name="min" defaultValue={range[0]} min="0" />
+                  <input type="number" name="max" defaultValue={range[1]} min="1" />
+                </span>
+              </label>
+              <button className="secondary">{t("Apply · up to 32 days", "تطبيق · حتى 32 يومًا", "Appliquer · 32 jours max.")}</button>
+              <button type="button" className="link" onClick={month}>
+                {t("Last month", "الشهر السابق", "Mois précédent")}
+              </button>
+            </form>
           </div>
-        </details>
+        )}
       </div>
       {page === "exports" && (
         <>
@@ -1073,7 +1108,7 @@ export function Lab() {
       ) : !data || !site ? (
         <Empty />
       ) : (
-        <Publish title={(page === "exports" ? modes[view] : pageTitle) + " · " + station.name}>
+        <Publish open={exporting} title={(page === "exports" ? modes[view] : pageTitle) + " · " + station.name}>
           {page === "exports" && <HistoryReport from={from!} to={to!} />}
           <div className="reportStamp">
             <b>
@@ -1083,36 +1118,8 @@ export function Lab() {
               {time(data.from, "both")} — {time(data.to, "both")} · {zone}
             </bdi>
           </div>
-          {site.legacy > 0 && (
-            <small className="hint">
-              {t(
-                "Includes older recorder-time fixes without source timestamps. They are excluded from matching.",
-                "يتضمن مواضع قديمة بتوقيت المسجّل دون توقيت المصدر. استُبعدت من المطابقة.",
-                "Les anciens relevés sans horodatage source sont exclus des appariements.",
-              )}
-            </small>
-          )}
           {!site.frames && !site.legacy && <p className="notice">{missing}</p>}
-          <div className="panel specs compact">
-            <div>
-              {t("Positions", "المواضع", "Positions")}
-              <bdi>{site.frames || site.legacy ? n(site.total.n) : "—"}</bdi>
-            </div>
-            <div>
-              P50 / P95
-              <bdi>
-                {dist(site.total.p50)} / {dist(site.total.p95)}
-              </bdi>
-            </div>
-            <div>
-              RSSI<bdi>{n(site.total.rssi, 1)} dBFS</bdi>
-            </div>
-            <div>
-              {t("Continuity", "الاستمرارية", "Continuité")}
-              <bdi>{n(site.total.continuity, 1)} %</bdi>
-            </div>
-          </div>
-          <RangeNote basis={basis} m={site.total} details={screen === "direction" || page === "exports"} />
+          {!picture && strip}
           {ref && (
             <>
               <p className="hint">
@@ -1132,11 +1139,11 @@ export function Lab() {
                   select={focus}
                   step={step}
                 />
-                <Section title={stepName(i, step)} sub={"P95 · " + rangeLabel(t, basis) + " · n=" + n(sector?.sampleSize)}>
+                <Section title={stepName(i, step, dirs)} sub={"P95 · " + rangeLabel(t, basis) + " · n=" + n(sector?.sampleSize)}>
                   <select value={i} onChange={(e) => focus(+e.target.value)}>
                     {site.sectors.map((_, j) => (
                       <option value={j} key={j}>
-                        {stepName(j, step)}
+                        {stepName(j, step, dirs)}
                       </option>
                     ))}
                   </select>
@@ -1160,7 +1167,7 @@ export function Lab() {
                 </Section>
               </div>
               <Readings
-                labels={site.sectors.map((_, i) => stepName(i, step))}
+                labels={site.sectors.map((_, i) => stepName(i, step, dirs))}
                 values={site.sectors}
                 title={titles(t).direction}
               />
@@ -1172,17 +1179,22 @@ export function Lab() {
               {previous && b.data && <Changes a={b.data} b={data} names={[relative, station.name]} />}
             </>
           )}
-          {screen === "matrix" && <Matrix s={site} prior={previous} step={step} />}
+          {screen === "matrix" && <Matrix s={site} prior={previous} past={relative} step={step} />}
           {screen === "signal" && <Signal data={data} />}
           {screen === "gain" && <GainDetail data={data} />}
-          {screen === "overlap" && <Compare r={{ ...data, ids }} names={names} />}
-          {(screen === "map" || screen === "replay") && (
-            <Geographic
+          {screen === "overlap" && <Compare r={{ ...data, ids }} names={names} layer={layer} opacity={opacity} palette={palette} />}
+          {screen === "map" && (
+            <CoverageMap
               data={previous ? { ...data, sites: [...data.sites, previous] } : data}
               names={previous ? [...names, relative] : names}
-              replay={screen === "replay"}
+              layer={layer}
+              opacity={opacity}
+              palette={palette}
+              hideFirst={hideFirst && data.sites.length > 1}
             />
           )}
+          {screen === "replay" && <Replay data={data} names={names} palette={palette} />}
+          {picture && strip}
           {screen === "diagnostics" && (
             <Section title={titles(t).diagnostics}>
               {summary?.events
@@ -1204,6 +1216,28 @@ export function Lab() {
               </p>
             </Section>
           )}
+          <details className="aboutNumbers">
+            <summary>{t("About these numbers", "عن هذه الأرقام", "À propos de ces chiffres")}</summary>
+            <RangeNote basis={basis} m={site.total} details={screen === "direction" || page === "exports"} />
+          {site.legacy > 0 && (
+            <p className="hint">
+              {t(
+                "Includes older recorder-time fixes without source timestamps. They are excluded from matching.",
+                "يتضمن مواضع قديمة بتوقيت المسجّل دون توقيت المصدر. استُبعدت من المطابقة.",
+                "Les anciens relevés sans horodatage source sont exclus des appariements.",
+              )}
+            </p>
+          )}
+            {picture && (
+              <p className="hint">
+                {t(
+                  "Recorded positions only. Each cell is 10 km wide. An empty area can mean no flights, no reception or a gap in the recording.",
+                  "مواضع مسجّلة فقط. عرض الخلية 10 كم. المنطقة الفارغة قد تعني عدم وجود رحلات أو استقبال أو فجوة في التسجيل.",
+                  "Positions enregistrées uniquement. Mailles de 10 km. Une zone vide peut signifier aucun vol, aucune réception ou une interruption.",
+                )}
+              </p>
+            )}
+          </details>
         </Publish>
       )}
     </>

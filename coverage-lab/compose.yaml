@@ -1,4 +1,4 @@
-# Wingbits Coverage Lab V2.0 with Docker Compose, for 64-bit Intel/AMD and 64-bit ARM.
+# Wingbits Coverage Lab with Docker Compose, for 64-bit Intel/AMD and 64-bit ARM.
 #
 #   docker compose up -d --build
 #   docker compose exec coverage-lab cat /data/initial-password

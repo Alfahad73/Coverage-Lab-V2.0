@@ -24,6 +24,14 @@
   --warning: #fff4e1;
   --blue: #3276cc;
   --violet: #7657c9;
+  --primary: #007c73;
+  --primaryHover: #006660;
+  --plot: #f5f9fb;
+  --hero: linear-gradient(115deg, #0d3b44, #0f5750);
+  --heat: linear-gradient(90deg, #cfeae5, #78c5bc, #15827a, #055049);
+  --mark: #d4700f;
+  --land: #9db08f;
+  --field: 38px;
   --shadow: 0 2px 3px #0b273504;
   --gutter: clamp(18px, 2.2vw, 36px);
   --gap: 18px;
@@ -44,6 +52,11 @@
   --warning: #392c20;
   --blue: #79b3ff;
   --violet: #be9afc;
+  --plot: #0d2033;
+  --hero: linear-gradient(115deg, #12323f, #125049);
+  --heat: linear-gradient(90deg, #17424f, #187a7f, #2fc0b3, #b5fff0);
+  --mark: #ffb15d;
+  --land: #4c6b5c;
   --shadow: none;
   color-scheme: dark;
 }
@@ -105,7 +118,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible {
-  outline: 3px solid #30b9ac;
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 button,
@@ -123,8 +136,31 @@ textarea,
   background: var(--surface);
   font-size: 13px;
   max-width: 100%;
-  min-height: 36px;
-  padding: 7px 10px;
+  min-height: var(--field);
+  padding: 7px 11px;
+}
+input[type="file"] {
+  padding: 4px;
+  color: var(--sub);
+}
+input[type="file"]::file-selector-button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--light);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 4px 12px;
+  margin-inline-end: 10px;
+  cursor: pointer;
+}
+input[type="color"] {
+  padding: 2px;
+  min-height: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  cursor: pointer;
 }
 input,
 textarea {
@@ -147,6 +183,7 @@ input[type="range"],
 input[type="checkbox"] {
   accent-color: var(--accent);
   cursor: pointer;
+  min-height: 0;
   padding: 0;
   vertical-align: middle;
 }
@@ -162,6 +199,9 @@ td {
 bdi {
   unicode-bidi: isolate;
   direction: ltr;
+}
+bdi[dir="auto"] {
+  unicode-bidi: plaintext;
 }
 svg {
   flex-shrink: 0;
@@ -311,16 +351,16 @@ footer {
   justify-content: center;
   font-weight: 600;
   gap: 7px;
-  min-height: 36px;
-  padding: 7px 13px;
+  min-height: var(--field);
+  padding: 7px 14px;
 }
 .primary {
-  background: #007c73;
+  background: var(--primary);
   color: #fff;
-  border-color: #007c73;
+  border-color: var(--primary);
 }
 .primary:hover {
-  background: #006660;
+  background: var(--primaryHover);
 }
 .primary svg,
 .secondary svg,
@@ -541,7 +581,7 @@ option {
   position: absolute;
   top: 5px;
   inset-inline-end: 5px;
-  background: #ed6749;
+  background: var(--red);
   width: 9px;
   height: 9px;
   border: 1px solid var(--surface);
@@ -740,29 +780,17 @@ main {
   padding: 0;
   display: flex;
   flex-direction: column;
-  background: #11283c;
-  border-color: #1b394f;
-  --surface: #173248;
-  --line: #325067;
-  --light: #204055;
-  --sub: #b7cbda;
-  --ink: #eaf7ff;
-  --accent: #5ce4c7;
-  color: var(--ink);
-  color-scheme: dark;
 }
 .plotPanel .panelHead {
   margin: 0;
   padding: 15px 18px;
-  border-bottom: 1px solid #244156;
+  border-bottom: 1px solid var(--line);
 }
 .plotPanel .panelHead > .inline {
   gap: 6px;
 }
 .plotPanel select {
-  font-size: 12px;
-  min-height: 33px;
-  padding: 5px 6px;
+  font-size: 12.5px;
 }
 .plotPanel .icon {
   width: 26px;
@@ -771,7 +799,7 @@ main {
   margin: auto;
 }
 .radar {
-  background: radial-gradient(ellipse at 50% 45%, #153a50 0, #0d2539 54%, #0c2033 92%);
+  background: var(--plot);
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -800,7 +828,7 @@ main {
   flex-wrap: wrap;
   justify-content: center;
   font-size: 11.5px;
-  color: #c0d6e5;
+  color: var(--sub);
   padding: 10px 12px 18px;
 }
 .radarLegend span {
@@ -811,27 +839,28 @@ main {
 .gradient {
   width: 65px;
   height: 7px;
-  background: linear-gradient(90deg, #1e5377, #1386a1, #2bcfcb, #b2fff1);
+  background: var(--heat);
   border-radius: 2px;
 }
 .orange {
   width: 20px;
   height: 2px;
-  background: #ffb15d;
+  background: var(--mark);
 }
 .planeDot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--ink);
 }
 .hoverBox {
   position: absolute;
   top: 6px;
   left: 8px;
-  color: white;
+  color: var(--ink);
   font-size: 12px;
-  background: #041423dc;
+  background: var(--surface);
+  border: 1px solid var(--line);
   padding: 5px 9px;
   border-radius: 6px;
   pointer-events: none;
@@ -911,7 +940,7 @@ main {
   display: block;
   height: 100%;
   border-radius: 8px;
-  background: linear-gradient(90deg, #20b6ab, #087f7a);
+  background: var(--accent);
 }
 .directionRows button[aria-pressed="true"] i {
   background: var(--amber);

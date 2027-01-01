@@ -1,3 +1,4 @@
+import { heatAt, usePaint } from "./palette.ts";
 import { useMemo, useState } from "react";
 import {
   Plane,
@@ -461,6 +462,7 @@ export function Timeline() {
   );
 }
 function Floor3D({ a, low, data }: { a: api.AltitudeResult; low: api.LowResult; data: GridData }) {
+  const paint = usePaint();
   const { t, n } = useLab();
   const [mode, change] = useState<Mode3D>("floor"),
     [angle, rotate] = useState(18),
@@ -484,7 +486,7 @@ function Floor3D({ a, low, data }: { a: api.AltitudeResult; low: api.LowResult; 
         id: i,
         depth: pts[0]!.depth,
         points: pts.map((p) => p.x + "," + p.y).join(" "),
-        color: "hsl(" + (174 + Math.min(50, b.lo / 800)) + " 72% " + (33 + Math.min(44, Math.log2(b.n + 1) * 4)) + "%)",
+        color: heatAt(paint, Math.log2(b.n + 1) / 11),
         block: b,
       };
     })
@@ -525,10 +527,10 @@ function Floor3D({ a, low, data }: { a: api.AltitudeResult; low: api.LowResult; 
           }}
         >
           {[60, 120, 180, 238].map((r) => (
-            <ellipse key={r} rx={r} ry={r * Math.sin((tilt * Math.PI) / 180)} stroke="#41627b" fill="none" />
+            <ellipse key={r} rx={r} ry={r * Math.sin((tilt * Math.PI) / 180)} stroke={paint.grid} fill="none" />
           ))}
           {poly.map((p) => (
-            <polygon key={p.id} points={p.points} fill={p.color} stroke="#0d2b40" strokeWidth=".6">
+            <polygon key={p.id} points={p.points} fill={p.color} stroke={paint.bg} strokeWidth=".6">
               <title>
                 {p.block.ring * 10} km · {n(p.block.lo)} ft · {n(p.block.n)}
               </title>
@@ -537,7 +539,7 @@ function Floor3D({ a, low, data }: { a: api.AltitudeResult; low: api.LowResult; 
           {compass.map((d, i) => {
             const q = xy(i * 45, 265, 0);
             return (
-              <text key={i} x={q.x} y={q.y} fill="white" textAnchor="middle">
+              <text key={i} x={q.x} y={q.y} fill={paint.ink} textAnchor="middle">
                 {d}
               </text>
             );
@@ -649,7 +651,7 @@ export function Altitude() {
                 )}
                 <polyline
                   points={line.map((p) => 65 + (p.distKm * 70.5) / max + "," + (336 - p.altFt * 0.0064)).join(" ")}
-                  stroke="#f79439"
+                  stroke="var(--mark)"
                   fill="none"
                   strokeWidth="3"
                 />

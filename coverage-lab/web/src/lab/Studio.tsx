@@ -42,7 +42,9 @@ import {
 import type { Insights } from "../../../src/server/monitor.ts";
 import type { Unit } from "../units.ts";
 import { Overview, Timeline, Altitude } from "./Coverage.tsx";
-import { Gain, Compare, Reports, Alerts } from "./Insights.tsx";
+import { Gain, Compare, Reports } from "./Insights.tsx";
+import { Home } from "./Home.tsx";
+import { Alerts } from "./Alerts.tsx";
 import { Markers, Stations, Settings } from "./Manage.tsx";
 import "./studio.css";
 import "./layout.css";
@@ -64,9 +66,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import {
-  Fleet,
   Equipment,
-  AlertSetup,
   Diagnostics,
   Experiments,
 } from "./Fleet.tsx";
@@ -76,6 +76,7 @@ import "./fleet.css";
 import { HardDrive, Globe2 } from "lucide-react";
 import { Storage } from "./Storage.tsx";
 import "./field.css";
+import "./kit.css";
 import { GeoPage } from "./GeoPage.tsx";
 import { PageGuard } from "./PageGuard.tsx";
 const nav = {
@@ -105,7 +106,7 @@ const nav = {
   settings: Settings2,
 };
 const views = {
-  fleet: Fleet,
+  fleet: Home,
   map: Lab,
   atlas: GeoPage,
   storage: Storage,
@@ -665,17 +666,16 @@ export function Studio() {
                   </div>
                 )}
                 <View />
-                {page === "alerts" && <AlertSetup />}
                 {page === "gain" && <Lab />}
                 {page === "stations" && (
-                  <button className="secondary" onClick={() => go("equipment")}>
+                  <button className="secondary fit" onClick={() => go("equipment")}>
                     <Wrench />
                     {labels.equipment}
                   </button>
                 )}
                 {page === "reports" && (
                   <button
-                    className="primary noPrint"
+                    className="primary noPrint fit"
                     onClick={() => go("exports")}
                   >
                     <FileDown />

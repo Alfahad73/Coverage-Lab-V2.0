@@ -4,6 +4,7 @@ import type { LiveAircraft, ReachRow, CellRow } from "../api.ts";
 import { direction, numeric, sectors } from "../../../src/server/analysis.ts";
 import { rangeRings, fromKm } from "../units.ts";
 import { useLab, Empty } from "./shared.tsx";
+import { usePaint } from "./palette.ts";
 
 export function Trend({
   values,
@@ -131,7 +132,6 @@ function envelope(rows: ReachRow[], mult: number) {
   }
   return line;
 }
-const colors = ["#1e5377", "#186889", "#1386a1", "#13acc0", "#2bcfcb", "#70ebe1", "#b2fff1"];
 export function RadarPlot({
   data,
   planes = [],
@@ -148,6 +148,7 @@ export function RadarPlot({
   commonMax?: number;
 }) {
   const { unit, band, u, dirs, n, t, dist } = useLab();
+  const paint = usePaint();
   const [hover, setHover] = useState<{ value: string; dir: number; km: number } | null>(null);
   const rows = data.reach.filter((r) => r.band === band && r.positions > 0);
   const all = data.reach.filter((r) => r.band === -1 && r.positions > 0);
@@ -172,7 +173,7 @@ export function RadarPlot({
       }
     });
     const max = Math.max(1, ...values.filter(numeric));
-    const paths = colors.map(() => "");
+    const paths = Array<string>(7).fill("");
     const index = new Map<number, number>();
     data.cells.forEach((c, i) => {
       const v = values[i];
@@ -237,29 +238,30 @@ export function RadarPlot({
           const a = i * 5;
           const [x, y] = point(a, 194),
             [x2, y2] = point(a, i % 3 ? 196 : 199);
-          return <line key={i} x1={x} y1={y} x2={x2} y2={y2} stroke={i % 3 ? "#3b546b" : "#7190a6"} />;
+          return <line key={i} x1={x} y1={y} x2={x2} y2={y2} stroke={i % 3 ? paint.grid : paint.axis} />;
         })}
         {Array.from({ length: 24 }, (_, i) => {
           const [x, y] = point(i * 15, 190);
-          return <line key={i} x2={x} y2={y} stroke={i % 3 ? "#203c52" : "#37566c"} strokeDasharray={i % 3 ? "2 5" : "4 4"} />;
+          return <line key={i} x2={x} y2={y} stroke={i % 3 ? paint.faint : paint.grid} strokeDasharray={i % 3 ? "2 5" : "4 4"} />;
         })}
         {Array.from({ length: count }, (_, i) => (
-          <circle key={i} r={((i + 1) * 190) / count} fill="none" stroke="#3e5e73" strokeWidth=".9" />
+          <circle key={i} r={((i + 1) * 190) / count} fill="none" stroke={paint.grid} strokeWidth=".9" />
         ))}
         {plot.paths.map((d, i) => (
-          <path d={d} key={i} fill={colors[i]} opacity=".93" />
+          <path d={d} key={i} fill={paint.heat[i]} />
         ))}
         {selected >= 0 && (
           <path
             d={path(selected * 45 - 25, selected * 45 + 20, 0, 190)}
-            fill="#61ecdc21"
-            stroke="#8bfff1"
+            fill={paint.accent}
+            fillOpacity=".12"
+            stroke={paint.accent}
             strokeDasharray="4 4"
           />
         )}
         <path
           d={envelope(rows, factor)}
-          stroke="#ffb15d"
+          stroke={paint.mark}
           strokeWidth="2.1"
           fill="none"
           strokeLinejoin="round"
@@ -272,7 +274,7 @@ export function RadarPlot({
               key={d}
               x={x}
               y={y + 4}
-              fill={i % 2 ? "#9bb5c6" : "#eef8ff"}
+              fill={i % 2 ? paint.sub : paint.ink}
               textAnchor="middle"
               fontWeight="600"
               fontSize="12"
@@ -285,8 +287,8 @@ export function RadarPlot({
           const [x, y] = point(23, ((i + 1) * 190) / count);
           return (
             <g key={i} transform={"translate(" + x + " " + y + ")"}>
-              <rect x="-22" width="44" y="-8" height="16" rx="4" fill="#0f2438" opacity=".85" />
-              <text fill="#c7dcea" fontSize="10" textAnchor="middle" y="3">
+              <rect x="-22" width="44" y="-8" height="16" rx="4" fill={paint.bg} opacity=".88" />
+              <text fill={paint.sub} fontSize="10" textAnchor="middle" y="3">
                 {n((i + 1) * step)} {u}
               </text>
             </g>
@@ -301,15 +303,15 @@ export function RadarPlot({
           .map((p, i) => {
             const [x, y] = point(p.bearing, p.distKm * factor);
             return (
-              <circle key={i} cx={x} cy={y} r={3.1} stroke="#09344c" fill="#fff" strokeWidth={1.1}>
+              <circle key={i} cx={x} cy={y} r={3.1} stroke={paint.bg} fill={paint.ink} strokeWidth={1.1}>
                 <title>
                   {p.flight ?? p.hex} · {dist(p.distKm, 1)}
                 </title>
               </circle>
             );
           })}
-        <circle r="10" fill="#163f51" stroke="#5eeddb" strokeWidth="1.2" />
-        <circle r="4" fill="#75f6dc" />
+        <circle r="10" fill={paint.bg} stroke={paint.accent} strokeWidth="1.2" />
+        <circle r="4" fill={paint.accent} />
       </svg>
       <div className="radarLegend" dir="auto">
         <span>

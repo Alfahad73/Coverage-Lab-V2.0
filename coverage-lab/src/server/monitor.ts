@@ -19,6 +19,7 @@ import {
 } from "./analysis.ts";
 import { Gate, evidence, policy, broadcast, night, type kinds } from "../fleet/policy.ts";
 import { metrics } from "../fleet/study.ts";
+import { usualHour, type Usual } from "./usual.ts";
 import { scheduled } from "../fleet/api.ts";
 import { isDemoAddress } from "../demo/source.ts";
 
@@ -101,6 +102,9 @@ class Observer {
   geometry = new Map<number, ReturnType<typeof trafficMix>>();
   autoKey = "";
   gate = new Gate();
+  usual: Usual | null = null;
+  /** Farthest aircraft of the day under way. */
+  best: { km: number; dir: number } | null = null;
 
   alarms: Finding[] = [];
   deliveryErrors = new Set<string>();
@@ -174,6 +178,9 @@ class Observer {
     }
     this.archive.reports = this.archive.reports.sort((a, b) => b.start - a.start).slice(0, 100);
     this.result.reports = reports.concat(this.archive.reports);
+    this.usual = usualHour(h, block, demo);
+    const far = reports[0]!.dirs.filter((d) => d.max !== null).sort((a, b) => b.max! - a.max!)[0];
+    this.best = far ? { km: far.max!, dir: far.dir } : null;
     this.lastBlock = block;
     this.cached.clear();
     this.autoKey = "";

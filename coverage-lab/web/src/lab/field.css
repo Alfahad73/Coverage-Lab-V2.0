@@ -6,8 +6,8 @@
   font-size: 12px;
 }
 .fieldTiles > div {
-  border: 1px solid #8ca3b944;
-  background: #7197b00e;
+  border: 1px solid var(--line);
+  background: var(--light);
   border-radius: 9px;
   padding: 13px;
 }
@@ -28,7 +28,7 @@
 .scrollField td {
   padding: 10px;
   text-align: start;
-  border-bottom: 1px solid #819db433;
+  border-bottom: 1px solid var(--line);
 }
 .trendField {
   width: 100%;
@@ -94,7 +94,7 @@
 }
 .atlasUi input[type="range"] {
   width: 98px;
-  accent-color: #048d81;
+  accent-color: var(--accent);
 }
 .atlasUi select {
   max-width: 100%;
@@ -123,7 +123,7 @@
 .atlasUi input[type="checkbox"] {
   width: 15px;
   height: 15px;
-  accent-color: #008378;
+  accent-color: var(--accent);
 }
 .fieldScene:fullscreen {
   height: 100vh;
@@ -141,7 +141,7 @@
   display: block;
   width: 100%;
   max-height: 260px;
-  background: #0f2439;
+  background: var(--plot);
   border-radius: 10px;
   margin: 12px 0;
 }

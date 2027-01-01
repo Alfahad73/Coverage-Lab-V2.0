@@ -32,10 +32,10 @@
   margin-bottom: 12px;
 }
 .floor {
-  background: radial-gradient(#18384b, #0d2134);
+  background: var(--plot);
   border-radius: 12px;
   margin: 14px auto;
-  color: white;
+  color: var(--ink);
 }
 .floor svg {
   width: 100%;
@@ -54,9 +54,9 @@
   font-family: InterLocal, sans-serif;
 }
 .recommend {
-  background: linear-gradient(115deg, #123448, #10504d);
+  background: var(--hero);
   color: #fff;
-  border-color: #15445a;
+  border-color: transparent;
 }
 .recommend h3 {
   color: #88f3d8;
@@ -483,11 +483,6 @@
   }
   .plotPanel .panelHead .inline {
     width: 100%;
-  }
-  .plotPanel select {
-    flex: 1;
-    min-width: 0;
-    max-width: 47%;
   }
   .polar {
     height: 79vw;

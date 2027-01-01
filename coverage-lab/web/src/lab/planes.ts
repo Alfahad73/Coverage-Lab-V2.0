@@ -2,6 +2,7 @@
 // Positions are worked out here for every frame, so new data never rebuilds a map layer.
 import { MercatorCoordinate, type CustomLayerInterface, type Map as GLMap } from "maplibre-gl";
 import { altitudeColor, type Aircraft } from "./atlasModel.ts";
+import { OUTLINE } from "./planeShape.ts";
 
 export type Seen = { total: number; visible: number };
 export type Planes = {
@@ -14,12 +15,6 @@ export type Planes = {
   remove: () => void;
 };
 
-/** Nose up, one unit from centre to nose. */
-const OUTLINE: [number, number][] = [
-  [0, 1], [0.13, 0.72], [0.15, 0.25], [0.95, -0.25], [0.95, -0.44], [0.15, -0.15], [0.11, -0.62], [0.36, -0.84], [0.36, -0.98],
-  [0, -0.88],
-  [-0.36, -0.98], [-0.36, -0.84], [-0.11, -0.62], [-0.15, -0.15], [-0.95, -0.44], [-0.95, -0.25], [-0.15, 0.25], [-0.13, 0.72],
-];
 // Used when no direction of travel is known.
 const CIRCLE: [number, number][] = Array.from({ length: 14 }, (_, i) => [0.45 * Math.sin((i * Math.PI) / 7), 0.45 * Math.cos((i * Math.PI) / 7)]);
 /** The shape is split into pieces that are each convex, drawn as triangle fans. */

@@ -19,7 +19,10 @@ export const bands = [-Infinity, 5000, 10000, 20000, 30000, Infinity];
 const rad = Math.PI / 180;
 const avg = (n: number, d: number) => (d ? n / d : null);
 const round = (x: number) => Math.round(x * 100) / 100;
-const group = (p: Point, step: number) => Math.floor(p[3] / step);
+/** Eight directions are centred on their names, so north is 337.5° to 22.5°. Finer ones start at 0°. */
+export const sectorOf = (bearing: number, step: number) =>
+  step === 45 ? Math.floor(((bearing + 22.5) % 360) / 45) : Math.floor(bearing / step);
+const group = (p: Point, step: number) => sectorOf(p[3], step);
 const band = (h: number | null) => (h === null ? 5 : bands.findIndex((b, i) => h >= b && h < bands[i + 1]!));
 function inVolume(p: Point, q: StudyQuery) {
   return (
@@ -193,9 +196,9 @@ class Reference {
 }
 const bucket = () => ({ b: new Bin(), ref: new Reference() });
 const pack = (a: ReturnType<typeof bucket>, quality?: PairQuality) => ({ ...a.b.value(), ref: a.ref.value(quality) });
-type Tile = { x: number; y: number; n: number; sum: number; db: number; alt: number; h: number };
+type Tile = { x: number; y: number; n: number; sum: number; db: number; alt: number; h: number; low: number | null };
 const tiles = (m: Map<string, Tile>) =>
-  Array.from(m.values(), (v) => ({ x: v.x, y: v.y, n: v.n, rssi: avg(v.sum, v.db), alt: avg(v.alt, v.h) }));
+  Array.from(m.values(), (v) => ({ x: v.x, y: v.y, n: v.n, rssi: avg(v.sum, v.db), alt: avg(v.alt, v.h), low: v.low }));
 function pointLoc(p: Point) {
   return p[6] === null || p[7] === null ? null : { lat: p[6], lon: p[7] };
 }
@@ -510,7 +513,7 @@ export function study(streams: Iterable<Frame>[], q: StudyQuery, origins: (LatLo
           code = i + "/" + j;
         let tile = s.grid.get(code);
         if (!tile) {
-          tile = { x: i, y: j, n: 0, sum: 0, db: 0, alt: 0, h: 0 };
+          tile = { x: i, y: j, n: 0, sum: 0, db: 0, alt: 0, h: 0, low: null };
           s.grid.set(code, tile);
         }
         tile.n++;
@@ -521,6 +524,7 @@ export function study(streams: Iterable<Frame>[], q: StudyQuery, origins: (LatLo
         if (h !== null) {
           tile.alt += h;
           tile.h++;
+          if (tile.low === null || h < tile.low) tile.low = h;
         }
       }
       const token = q.private ? "" : id.toString(16).padStart(6, "0").toUpperCase();

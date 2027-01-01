@@ -103,17 +103,6 @@
   font-size: 13px;
   color: var(--sub);
 }
-.fleetKpis article:first-child {
-  background: linear-gradient(125deg, #0c263a, #12505a);
-  color: white;
-  border-color: #1e5864;
-}
-.fleetKpis article:first-child :is(small, div) {
-  color: #c5e4e6;
-}
-.fleetKpis article:first-child svg {
-  color: #53e7c2;
-}
 .fleetTools,
 .recordLine,
 .reportStamp {
@@ -173,19 +162,11 @@
   min-width: 0;
 }
 .fleetForm :is(select, textarea, input),
-.filterBox select,
-.filterBox input,
-.playRow select,
-.playRow input {
+.playRow select {
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  font: inherit;
-  background: var(--surface);
   color: var(--ink);
-  border: 1px solid var(--line);
-  padding: 9px;
-  border-radius: 8px;
 }
 .fleetForm .full {
   grid-column: 1/-1;
@@ -250,18 +231,9 @@ summary {
 .filterBox form.inline {
   align-items: flex-end;
 }
-.filterBox select,
-.filterBox input {
-  width: auto;
-  font-size: 13px;
-  max-width: 100%;
-}
 .filterBox form label {
   display: grid;
   gap: 4px;
-}
-.filterBox input.smallNum {
-  width: 90px;
 }
 .filterBox summary {
   padding-bottom: 0;
@@ -274,22 +246,17 @@ details[open] > summary {
 }
 .figure:fullscreen,
 .figure:fullscreen .panel {
-  background: #112b40;
+  background: var(--surface);
   overflow: auto;
 }
 .figure:fullscreen .dataSvg {
   max-height: 80vh;
 }
-.plotPanel .panelHead > .link,
-.plotPanel .panelHead .icon,
-.plotPanel .sub {
-  color: #b9dae6;
-}
 .dataSvg {
   display: block;
   width: 100%;
   max-height: 510px;
-  background: #10273c;
+  background: var(--plot);
   font:
     12px InterLocal,
     sans-serif;
@@ -298,12 +265,9 @@ details[open] > summary {
 .dataSvg path {
   transition: fill 0.2s;
 }
-.dataSvg path:hover {
-  stroke: #fff;
-}
 .scaleLegend {
   justify-content: center;
-  color: #dbeefa;
+  color: var(--sub);
   font-size: 13px;
   padding: 10px 8px 18px;
 }
@@ -352,88 +316,7 @@ details[open] > summary {
 .vbars i {
   width: 80%;
   border-radius: 4px 4px 0 0;
-  background: linear-gradient(#23c1a6, #047c81);
-}
-.matrixScroll {
-  max-height: 460px;
-  overflow: auto;
-  margin-bottom: 16px;
-}
-.matrix {
-  grid-template-columns: 100px repeat(12, minmax(85px, 1fr));
-  gap: 4px;
-  font-size: 12px;
-}
-.matrix b,
-.matrix button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  padding: 9px 4px;
-  border-radius: 6px;
-  text-align: center;
-}
-.matrix b {
-  position: sticky;
-  inset-inline-start: 0;
-  background: var(--surface);
-  z-index: 1;
-}
-.matrix > b:nth-child(-n + 13) {
-  top: 0;
-  z-index: 2;
-}
-.matrix button {
-  background: var(--light);
-  color: var(--sub);
-  flex-direction: column;
-  gap: 2px;
-  font-weight: bold;
-}
-.matrix button[aria-pressed="true"] {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-.matrix .high {
-  background: var(--tint);
-  color: var(--accent);
-}
-.matrix .mid {
-  background: color-mix(in srgb, var(--blue) 15%, var(--surface));
-  color: var(--blue);
-}
-.matrix .low {
-  background: var(--warning);
-  color: var(--amber);
-}
-.playRow {
-  grid-template-columns: auto 1fr auto minmax(105px, 190px);
-  align-items: center;
-  gap: 10px;
-}
-.playLine {
-  position: relative;
-  height: 14px;
-  margin: 12px 0;
-  background: var(--light);
-}
-.playLine i,
-.playLine button,
-.playLine b {
-  position: absolute;
-  top: 0;
-  height: 100%;
-}
-.playLine b {
-  width: 3px;
-  background: var(--red);
-}
-.playLine button {
-  width: 6px;
-  background: orange;
-  border-radius: 3px;
-  padding: 0;
+  background: var(--accent);
 }
 .sharing[aria-pressed="true"],
 .privacy {
@@ -606,7 +489,7 @@ details[open] > summary {
 }
 
 .siteFields {
-  border: 1px solid #8ca3b944;
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 12px 14px;
   margin: 0;

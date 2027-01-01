@@ -162,6 +162,8 @@ function snapshot(
     version: mask ? null : status.version,
     errors: [...(obs?.deliveryErrors ?? [])],
     policy: policy(feed),
+    usual: obs?.usual ?? null,
+    best: obs?.best ?? null,
     scheduled: setting<Report[]>(db, "scheduled", []).map((r) => ({
       weekly: r.weekly,
       start: r.start,
@@ -316,7 +318,7 @@ export function query(url: URL, stations: Stations, t: number) {
     q.low >= q.high ||
     q.min < 0 ||
     q.max <= q.min ||
-    ![5, 10, 15, 30].includes(q.step)
+    ![5, 10, 15, 30, 45].includes(q.step)
   )
     throw new HttpError(400, "period");
   return q;

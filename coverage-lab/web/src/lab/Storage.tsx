@@ -170,7 +170,7 @@ function Card({
         >
           <polyline
             fill="none"
-            stroke="#00ad95"
+            stroke="var(--accent)"
             strokeWidth="3"
             points={values
               .map(

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { RadioTower, Plane, Bell, Activity, ArrowUpRight, Settings2, Check, Plus, FileDown } from "lucide-react";
-import { alarm, Empty, get, More, Section, useLab, useResource, useSaved, titles, type Translate } from "./shared.tsx";
+import { alarm, Empty, get, More, Section, Seg, useLab, useResource, useSaved, titles, type Translate } from "./shared.tsx";
 import { RadarPlot, Trend } from "./Charts.tsx";
 import type { Overview, LabRecord } from "../../../src/fleet/api.ts";
 import type { Profile } from "../../../src/fleet/tracks.ts";
@@ -16,7 +16,7 @@ export function useStation() {
   const { overview, station } = useLab();
   return overview?.sites.find((s) => s.id === station.id);
 }
-function status(t: Translate, s?: Overview) {
+export function status(t: Translate, s?: Overview) {
   return !s
     ? t("Unavailable", "غير متاح", "Indisponible")
     : s.state === "fresh"
@@ -29,7 +29,8 @@ function status(t: Translate, s?: Overview) {
           ? t("Stale", "بيانات قديمة", "Obsolète")
           : t("Offline", "غير متصل", "Hors ligne");
 }
-export function Fleet() {
+/** Every reading behind the verdict, for those who want the numbers. */
+export function FleetDetails() {
   const { t, n, dist, overview, list, station, selectStation, go, live, offline, mask } = useLab();
   const sites = overview?.sites ?? [],
     here = useStation();
@@ -100,7 +101,9 @@ export function Fleet() {
     [t("Track samples", "عينات المسارات", "Points"), n(s?.disk.points)],
   ];
   return (
-    <>
+    <details className="aboutNumbers">
+      <summary>{t("All readings", "كل القراءات", "Toutes les mesures")}</summary>
+      <div className="fleetView">
       <div className="fleetTools">
         <div className="inline">
           <i className="greenDot" />
@@ -272,18 +275,19 @@ export function Fleet() {
           </div>
         </Section>
       </div>
-    </>
+      </div>
+    </details>
   );
 }
 export function useWrite() {
   const { station, t, refresh } = useLab();
   const [msg, set] = useState(""),
     [busy, toggle] = useState(false);
-  async function save(path: string, body: unknown, done?: (data: { id: number }) => void) {
+  async function save(path: string, body: unknown, done?: (data: { id: number }) => void, id = station.id) {
     toggle(true);
     set("");
     try {
-      const r = await fetch("/api/fleet/" + path + "?id=" + station.id, {
+      const r = await fetch("/api/fleet/" + path + "?id=" + id, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
@@ -648,21 +652,50 @@ export function AlertSetup() {
     { mask } = useLab();
   return s && !mask ? <PolicyForm site={s} /> : null;
 }
+/** Three levels for everyone. The exact numbers stay available below them. */
+const levels = [
+  { key: "quiet", sensitivity: 0.8, hold: 300 },
+  { key: "balanced", sensitivity: 1, hold: 0 },
+  { key: "sensitive", sensitivity: 1.2, hold: 0 },
+];
 function PolicyForm({ site }: { site: Overview }) {
-  const { overview, t, dirs, list } = useLab(),
+  const { overview, t, dirs, list, station } = useLab(),
     [p, set] = useState(site.policy);
   const { save, busy, info } = useWrite();
   const toggle = (field: "enabled" | "channels", k: string) =>
     set({ ...p, [field]: p[field].includes(k) ? p[field].filter((x) => x !== k) : [...p[field], k] });
+  const level = levels.find((l) => l.sensitivity === p.sensitivity && l.hold === p.hold)?.key ?? "";
+  const pick = (key: string) => {
+    const { sensitivity, hold } = levels.find((l) => l.key === key)!,
+      next = { ...p, sensitivity, hold };
+    set(next);
+    void save("policy", next);
+  };
   return (
     <Section
-      title={t("Rules & delivery", "القواعد وقنوات التنبيه", "Règles et envoi")}
+      title={t("Alert settings", "إعدادات التنبيه", "Réglages des alertes") + (list.stations.length > 1 ? " · " + station.name : "")}
       sub={t(
-        "Per station · silence uses recorder time. External channels require host configuration.",
-        "لكل محطة · الصمت بتوقيت المسجّل. القنوات الخارجية تتطلب إعداد المضيف.",
-        "Par station · silence selon l’heure du serveur. Configurer les canaux sur le serveur.",
+        "Quiet waits five minutes and ignores small changes. Sensitive reports smaller ones.",
+        "الهادئ ينتظر خمس دقائق ويتجاهل التغيّرات الصغيرة. الحساس ينبّه على الأصغر.",
+        "Calme attend cinq minutes et ignore les petits écarts. Sensible signale les plus petits.",
       )}
+      action={
+        <Seg
+          label={t("Alert settings", "إعدادات التنبيه", "Réglages des alertes")}
+          value={level}
+          onChange={(k) => {
+            if (!list.locked && !busy) pick(k);
+          }}
+          items={[
+            ["quiet", t("Quiet", "هادئ", "Calme")],
+            ["balanced", t("Balanced", "متوازن", "Équilibré")],
+            ["sensitive", t("Sensitive", "حساس", "Sensible")],
+          ]}
+        />
+      }
     >
+      <details>
+      <summary>{t("Choose kinds, quiet hours, channels and reports", "اختيار الأنواع وساعات الصمت والقنوات والتقارير", "Types, heures calmes, canaux et rapports")}</summary>
       <div className="checks">
         {options.map((kind) => (
           <label key={kind}>
@@ -745,8 +778,9 @@ function PolicyForm({ site }: { site: Overview }) {
         <button className="primary" disabled={list.locked || busy} onClick={() => void save("policy", p)}>
           {t("Save rules", "حفظ القواعد", "Enregistrer")}
         </button>
-        {info}
       </div>
+      </details>
+      {info}
     </Section>
   );
 }

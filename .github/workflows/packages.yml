@@ -108,8 +108,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: packages }
-      - run: gh release create "$GITHUB_REF_NAME" --draft --title "Wingbits Coverage Lab $GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" *.zip *.tar.gz SHA256SUMS.txt
+      - name: Notes from this version's section in CHANGES.md
+        run: awk -v v="${GITHUB_REF_NAME#v}" '/^## /{on=($2==v);next} on' CHANGES.md > notes.md
+      - run: gh release create "$GITHUB_REF_NAME" --draft --title "Wingbits Coverage Lab ${GITHUB_REF_NAME#v}" --notes-file notes.md --repo "$GITHUB_REPOSITORY" *.zip *.tar.gz SHA256SUMS.txt
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,6 +1,6 @@
 {
   "name": "coverage-lab",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "license": "Apache-2.0",
   "description": "Records a receiver's local ADS-B feed and shows how setup changes affect coverage",

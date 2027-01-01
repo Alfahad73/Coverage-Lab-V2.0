@@ -1,6 +1,6 @@
 # Coverage Lab 1.0.0 reference
 
-This is the guide of the original [Coverage Lab](https://github.com/wingbits/coverage-lab) that V2.0 builds on. Its Docker image and clone commands install the original, not V2.0. To install V2.0, see the [main README](../README.md).
+This is the guide of the original [Coverage Lab](https://github.com/wingbits/coverage-lab) that this project builds on. Its Docker image and clone commands install the original, not this project. To install this one, see the [main README](../README.md).
 
 Records your ADS-B receiver's coverage over time, so you can see what a change to the antenna, gain or placement did. It reads from readsb/tar1090 or dump1090-fa and only reads; it never writes to the receiver. Everything stays on your machine.
 

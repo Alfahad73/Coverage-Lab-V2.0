@@ -68,8 +68,8 @@ export function format(lang: Language, unit: Unit, zone: string) {
   const time = (
     s: number,
     mode: "clock" | "date" | "short" | "both" = "clock",
-  ) =>
-    new Date(s * 1000).toLocaleString(locale, {
+  ) => {
+    const text = new Date(s * 1000).toLocaleString(locale, {
       timeZone: zone,
       hourCycle: "h23",
       ...(mode !== "date" ? { hour: "2-digit", minute: "2-digit" } : {}),
@@ -78,6 +78,9 @@ export function format(lang: Language, unit: Unit, zone: string) {
         ? { day: "2-digit", month: "short", year: "numeric" }
         : {}),
     });
+    // Keeps an Arabic date in its own order next to numbers and Latin names.
+    return lang === "ar" && (mode === "date" || mode === "both") ? "\u2067" + text + "\u2069" : text;
+  };
   const n = (x?: number | null, prec = 0) =>
     numeric(x)
       ? x.toLocaleString(locale, {
@@ -347,6 +350,8 @@ export function alarm(item: Incident, t: Translate, dirs: string[]) {
       dirs[item.dir ?? 0],
   }[item.kind];
 }
+/** Text of either direction that must not disturb the sentence around it. */
+export const apart = (s: string) => "\u2068" + s + "\u2069";
 export function Empty({
   children,
   error = false,
