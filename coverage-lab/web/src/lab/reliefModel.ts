@@ -1,39 +1,54 @@
 // Plain data and rules for the realistic 3D map: nothing here loads the map library.
+import type { LayerName } from "./atlasModel.ts";
 export type Hour = "day" | "sunset" | "night";
-export type Level = "light" | "balanced" | "high";
+export type Level = "light" | "balanced" | "high" | "ultra";
+export const levels: Level[] = ["light", "balanced", "high", "ultra"];
 export type Imagery = "open" | "detail";
-export type ViewName = "site" | "area" | "horizon";
-
-export const views: Record<ViewName, { zoom: number; pitch: number; bearing: number }> = {
-  site: { zoom: 16.6, pitch: 66, bearing: -28 },
-  area: { zoom: 14.7, pitch: 64, bearing: -28 },
-  horizon: { zoom: 11.6, pitch: 74, bearing: 180 },
+/** What each scene shows and where the camera starts. */
+export type Preset = {
+  zoom: number; pitch: number; bearing: number;
+  photo: boolean; roads: boolean; labels: boolean; buildings: boolean; tint: boolean; contour: boolean;
 };
+export const presets: Record<LayerName, Preset> = {
+  buildings: { zoom: 14.7, pitch: 64, bearing: -28, photo: true, roads: true, labels: false, buildings: true, tint: false, contour: false },
+  terrain: { zoom: 11.6, pitch: 72, bearing: 180, photo: true, roads: false, labels: false, buildings: false, tint: false, contour: false },
+  street: { zoom: 13.6, pitch: 0, bearing: 0, photo: false, roads: true, labels: true, buildings: true, tint: false, contour: false },
+  satellite: { zoom: 14.2, pitch: 0, bearing: 0, photo: true, roads: false, labels: false, buildings: false, tint: false, contour: false },
+  hybrid: { zoom: 14.2, pitch: 0, bearing: 0, photo: true, roads: true, labels: true, buildings: false, tint: false, contour: false },
+  topo: { zoom: 11.6, pitch: 0, bearing: 0, photo: false, roads: false, labels: true, buildings: false, tint: true, contour: true },
+  coverage: { zoom: 5.8, pitch: 0, bearing: 0, photo: false, roads: false, labels: true, buildings: false, tint: false, contour: false },
+  globe: { zoom: 5.8, pitch: 52, bearing: 0, photo: true, roads: false, labels: false, buildings: false, tint: false, contour: false },
+};
+export const NEAR_VIEW = { zoom: 16.6, pitch: 66 };
 
 /** Limits per quality level: sharpness, tiles kept in memory, edge smoothing, relief shading. */
 export const detail: Record<Level, { ratio: number; cache: number; smooth: boolean; shade: boolean }> = {
-  light: { ratio: 0.8, cache: 8, smooth: false, shade: false },
-  balanced: { ratio: 1, cache: 16, smooth: true, shade: true },
-  high: { ratio: 1.75, cache: 60, smooth: true, shade: true },
+  light: { ratio: 0.8, cache: 3, smooth: false, shade: false },
+  balanced: { ratio: 1, cache: 6, smooth: true, shade: true },
+  high: { ratio: 1.75, cache: 30, smooth: true, shade: true },
+  ultra: { ratio: 2.5, cache: 60, smooth: true, shade: true },
 };
 
-export const imagery: Record<Imagery, { source: { tiles: string[]; maxzoom: number; attribution: string } }> = {
-  open: {
-    source: {
+const ESRI = "Powered by Esri · Esri, Maxar, Earthstar Geographics, and the GIS User Community";
+export function imagery(kind: Imagery, key: string) {
+  if (kind === "open")
+    return {
       tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg"],
       maxzoom: 14,
       attribution:
         '<a href="https://cloudless.eox.at" target="_blank" rel="noreferrer">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2020)',
-    },
-  },
-  detail: {
-    source: {
-      tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
-      maxzoom: 18,
-      attribution: "Powered by Esri · Esri, Maxar, Earthstar Geographics, and the GIS User Community",
-    },
-  },
-};
+    };
+  const tile = "/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+  return {
+    tiles: [
+      key
+        ? "https://ibasemaps-api.arcgis.com" + tile + "?token=" + encodeURIComponent(key)
+        : "https://server.arcgisonline.com" + tile.replace("arcgis", "ArcGIS"),
+    ],
+    maxzoom: 18,
+    attribution: ESRI,
+  };
+}
 
 export const FLOOR_M = 3.2;
 /** Typical heights, used only where the map data records neither a height nor floors. */
@@ -100,17 +115,17 @@ const sky = (top: string, horizon: string, fog: string) => ({
 export const lighting = {
   day: {
     sky: sky("#4a8fd0", "#cfe3f0", "#dbe6ec"),
-    light: { anchor: "map", position: [1.4, 215, 42], color: "#fff8ea", intensity: 0.42 },
+    sun: 215, elevation: 48, light: { anchor: "map", color: "#fff8ea", intensity: 0.42 },
     brightness: 1, saturation: 0, earth: "#d8cbb2", water: "#1f5f7d", road: "#77777a", kerb: "#c4bcae",
   },
   sunset: {
     sky: sky("#3f5d92", "#f6b27a", "#e9b793"),
-    light: { anchor: "map", position: [1.4, 285, 62], color: "#ffe3c4", intensity: 0.5 },
+    sun: 285, elevation: 28, light: { anchor: "map", color: "#ffe3c4", intensity: 0.5 },
     brightness: 0.82, saturation: 0.05, earth: "#c9a987", water: "#3b5472", road: "#6b6265", kerb: "#ab9584",
   },
   night: {
     sky: sky("#060c1c", "#1a2a47", "#131f35"),
-    light: { anchor: "map", position: [1.4, 120, 50], color: "#46536f", intensity: 0.25 },
+    sun: 120, elevation: 40, light: { anchor: "map", color: "#46536f", intensity: 0.25 },
     brightness: 0.3, saturation: -0.35, earth: "#2b3040", water: "#0b1c30", road: "#8a7350", kerb: "#3a3b46",
   },
 } satisfies Record<Hour, object>;

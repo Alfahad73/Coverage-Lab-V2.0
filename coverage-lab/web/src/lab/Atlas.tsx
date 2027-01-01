@@ -46,8 +46,13 @@ import {
   type Picked,
   type Quality,
 } from "./atlasModel.ts";
-import { vectorBase, inspectAt, setFeatures } from "./cartography.ts";
+import { vectorBase, inspectAt, overlayLayers, setFeatures } from "./cartography.ts";
 import { useSurface } from "./useSurface.ts";
+import { createScene, type Camera, type Look, type Scene as Relief } from "./reliefScene.ts";
+import { levels, lighting, presets, NEAR_VIEW, type Hour, type Imagery } from "./reliefModel.ts";
+import { onlineDem } from "./reliefDem.ts";
+import { distanceBearing } from "../../../src/collector/geo.ts";
+import { Seg, useSaved } from "./shared.tsx";
 import AtlasGlobe from "./AtlasGlobe.tsx";
 import { sample } from "./ground.ts";
 import {
@@ -60,8 +65,6 @@ import {
   Layers3,
   Scan,
   SlidersHorizontal,
-  Sun,
-  Moon,
   Focus,
 } from "lucide-react";
 import "./atlas.css";
@@ -106,6 +109,8 @@ type SceneData = {
   cols: Feature[];
 };
 let seq = 0;
+/** Where each station was last viewed, so stopping and starting returns to the same place. */
+const lastView = new Map<string, Camera>();
 function surface(
   el: HTMLDivElement,
   origin: LatLon,
@@ -206,79 +211,7 @@ function surface(
         });
       }
       vectorBase(map);
-      for (const id of ["areas", "paths", "dots", "density", "cols"])
-        map.addSource(id, { type: "geojson", data: fc([]) });
-      map.addLayer({
-        id: "areas",
-        type: "fill",
-        source: "areas",
-        paint: { "fill-color": ["get", "color"], "fill-opacity": 0.55 },
-      });
-      map.addLayer({
-        id: "density",
-        type: "heatmap",
-        source: "density",
-        paint: {
-          "heatmap-weight": ["get", "w"],
-          "heatmap-radius": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            3,
-            8,
-            8,
-            32,
-            11,
-            70,
-          ],
-          "heatmap-color": [
-            "interpolate",
-            ["linear"],
-            ["heatmap-density"],
-            0,
-            "transparent",
-            0.17,
-            "#168abc",
-            0.4,
-            "#18cfb8",
-            0.68,
-            "#f7d163",
-            1,
-            "#fb6a51",
-          ],
-        },
-      });
-      map.addLayer({
-        id: "cols",
-        type: "fill-extrusion",
-        source: "cols",
-        paint: {
-          "fill-extrusion-color": ["get", "color"],
-          "fill-extrusion-height": ["get", "m"],
-          "fill-extrusion-opacity": 0.67,
-        },
-      });
-      map.addLayer({
-        id: "paths",
-        type: "line",
-        source: "paths",
-        paint: {
-          "line-color": ["get", "color"],
-          "line-width": 2.2,
-          "line-opacity": 0.92,
-        },
-      });
-      map.addLayer({
-        id: "dots",
-        type: "circle",
-        source: "dots",
-        paint: {
-          "circle-color": ["get", "color"],
-          "circle-radius": ["get", "r"],
-          "circle-stroke-color": "#102338",
-          "circle-stroke-width": 1.2,
-        },
-      });
+      overlayLayers(map);
       onLoad();
     } catch {
       if (!dead) onError();
@@ -321,29 +254,46 @@ function Scene() {
     [layer, mode] = useState(7),
     [opacity, fade] = useState(0.76),
     [three, tilt] = useState(true),
-    [angle, pitch] = useState(52),
-    [vertical, exaggerate] = useState(2),
-    [bearing, rotate] = useState(163);
-  const [base, chooseBase] = useState<LayerName>("terrain"),
+    [angle, pitch] = useState(presets.buildings.pitch),
+    [vertical, exaggerate] = useState(1),
+    [bearing, rotate] = useState(presets.buildings.bearing);
+  const [base, chooseBase] = useState<LayerName>("buildings"),
     [nearby, near] = useState(5),
-    [quality, setQuality] = useState<Quality>(1),
-    [light, illuminate] = useState(310),
-    [solar, elevation] = useState(27),
-    [night, dark] = useState(false),
+    [quality, setQuality] = useSaved<Quality>("relief.quality", 1, (v) => [0, 1, 2, 3].includes(v as number)),
+    [light, illuminate] = useState(lighting.day.sun),
+    [solar, elevation] = useState(lighting.day.elevation),
+    [hour, dawn] = useState<Hour>("day"),
     [shadows, shade] = useState(true),
     [contour, curve] = useState(false),
-    [houses, build] = useState(false),
-    [roads, streets] = useState(false),
-    [imagery, photo] = useState(false),
+    [houses, build] = useState(true),
+    [roads, streets] = useState(true),
+    [names, label] = useState(false),
+    [tint, colour] = useState(false),
+    [imagery, photo] = useState(true),
     [picked, pick] = useState<Picked | null>(null),
     [focus, aim] = useState<LatLon | null>(null),
     [around, zone] = useState(false),
-    [links, connect] = useState(true),
+    [links, connect] = useState(false),
     [fres, showFres] = useState(true),
     [settings, options] = useState(false),
     [coverage, cover] = useState(false),
     [findCluster, find] = useState(false);
-  const globe = base === "globe";
+  const [kind, setKind] = useSaved<Imagery>("relief.photo", "open", (v) => v === "open" || v === "detail"),
+    [esriKey, setEsriKey] = useSaved<string>("relief.esri", "", (v) => typeof v === "string");
+  const night = hour === "night",
+    globe = base === "globe";
+  const [sight, see] = useState(false),
+    [drawn, finish] = useState(false),
+    [trouble, report] = useState<string[]>([]);
+  const relieves = t("terrain", "التضاريس", "relief");
+  const sources: Record<string, string> = {
+    dem: relieves,
+    slopes: relieves,
+    lines: t("contours", "خطوط الكنتور", "courbes"),
+    photo: t("imagery", "الصور", "imagerie"),
+    buildings: t("buildings", "المباني", "bâtiments"),
+    ground: t("roads and names", "الطرق والأسماء", "routes et noms"),
+  };
   const labels = [
     t("Street", "الشوارع", "Rues"),
     t("Satellite", "القمر الصناعي", "Satellite"),
@@ -358,7 +308,7 @@ function Scene() {
     [level, band] = useState(0),
     [compare, past] = useState(false),
     [paths, toggle] = useState(false),
-    [air, aircraft] = useState(true),
+    [air, aircraft] = useState(false),
     [relief, showDem] = useState(true),
     [showRay, ray] = useState(false);
   const [agl, height] = useState<number | null>(null),
@@ -377,7 +327,9 @@ function Scene() {
   ];
   const ids = sites.map((x) => x.id).join(","),
     hide = hidePlanes || !list.showAircraft;
-  const key = ids + hide;
+  // Positions are polled only while aircraft are shown.
+  const polling = air && !hide && !offset;
+  const key = ids + polling;
   const info = useResource(
     key,
     (s) =>
@@ -386,12 +338,12 @@ function Scene() {
           get<FieldInfo>(
             "/api/fleet/field?id=" +
               encodeURIComponent(x.id) +
-              (hide ? "&hide" : ""),
+              (polling ? "" : "&hide"),
             s,
           ),
         ),
       ),
-    5000,
+    polling ? 5000 : 0,
   );
   const mainSite = useResource("primary/" + station.id, (s) =>
     get<FieldInfo>(
@@ -401,8 +353,13 @@ function Scene() {
   );
   const site = info.data?.[0] ?? mainSite.data,
     origin = site?.loc,
-    readyDem = !!site?.grids.length;
-  const dem = useResource(readyDem ? station.id : "", async (signal) => {
+    readyDem = !!site?.grids.length,
+    online = site ? site.online : null;
+  // The online map draws its own relief; heights for calculation are fetched when a tool needs them.
+  const wantDem = online ? sight || showRay || around || (globe && relief) : readyDem;
+  const demKey = !wantDem || !origin ? "" : station.id + (readyDem ? "" : "@" + origin.lat + "," + origin.lon);
+  const dem = useResource(demKey, async (signal) => {
+    if (!readyDem) return onlineDem(origin!, signal);
     const r = await fetch(
       "/api/fleet/dem?id=" + encodeURIComponent(station.id),
       { signal, cache: "no-store" },
@@ -429,9 +386,9 @@ function Scene() {
     "&high=" +
     upper +
     (layer === 5 && sites.length > 1 ? "&ref&max=350" : "");
-  const studies = query + "&from=" + begin + "&to=" + end;
+  const studies = online !== false && layer === 7 && !coverage && !sight ? "" : query + "&from=" + begin + "&to=" + end;
   const primary = useResource(studies, (s) => get<Study>(studies, s));
-  const prior = useResource(compare ? studies + "prev" : "", (s) =>
+  const prior = useResource(compare && studies ? studies + "prev" : "", (s) =>
     get<Study>(query + "&from=" + (begin - period * 60) + "&to=" + begin, s),
   );
   const trailKey =
@@ -493,7 +450,9 @@ function Scene() {
     [km, profile],
   );
   const container = useRef<HTMLDivElement>(null),
-    ref = useRef<GLMap | null>(null);
+    ref = useRef<GLMap | null>(null),
+    scene3d = useRef<Relief | null>(null),
+    view = useRef<Camera | undefined>(lastView.get(station.id));
   const [loaded, state] = useState(false),
     [failed, fail] = useState(false);
   const [zoom, magnify] = useState(6.2);
@@ -503,9 +462,9 @@ function Scene() {
     station.id,
     site,
     o,
-    grid,
+    online ? null : grid,
     base,
-    m,
+    online ? null : m,
     zoom,
     three,
     light,
@@ -513,11 +472,32 @@ function Scene() {
     night,
     shadows,
     contour,
-    roads,
-    houses,
+    roads && !online,
+    houses && (!online || globe),
     quality,
     focus,
-    imagery,
+    imagery && (!online || globe),
+  );
+  const look: Look = {
+    hour,
+    sun: light,
+    elevation: solar,
+    // Without a key, high detail is not asked for at all: open imagery stays until one is saved.
+    photo: !imagery ? null : kind === "detail" && !esriKey && !site?.esriKeyless ? "open" : kind,
+    key: esriKey,
+    roads,
+    labels: names,
+    buildings: houses,
+    tint,
+    contour,
+    shade: shadows && relief,
+  };
+  const looks = JSON.stringify(look),
+    lookRef = useRef(look);
+  lookRef.current = look;
+  const counted = useResource(
+    online && loaded && !globe && around && nearby <= 1 && o ? "count/" + nearby + "/" + o.lat + "," + o.lon : "",
+    (s) => scene3d.current!.count(o!, nearby, s),
   );
   const live = useMemo(
     () =>
@@ -563,64 +543,113 @@ function Scene() {
         : undefined,
     [showRay, profile, alt, ft],
   );
+  const offlineDem = online === false ? terrain : null,
+    running = online === false || (online === true && !globe),
+    rebuild = online ? quality : 0;
   useEffect(() => {
-    if (!container.current || !o) return;
+    if (!container.current || !o || !running) return;
     state(false);
     fail(false);
-    try {
-      const start = performance.now();
-      const scene = surface(
-        container.current,
-        o,
-        terrain,
-        three ? angle : 0,
-        () => {
-          state(true);
-          scene.map.once("idle", () => {
-            if (!list.locked)
-              void fetch(
-                "/api/fleet/storage?id=" + encodeURIComponent(station.id),
-                {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ map: performance.now() - start }),
-                },
-              ).catch(() => {});
-          });
-        },
-        () => fail(true),
-      );
-      ref.current = scene.map;
-      inspectAt(scene.map, pick);
-      scene.map.on("load", () => magnify(scene.map.getZoom()));
-      scene.map.on("moveend", () => {
-        magnify(scene.map.getZoom());
-        const c = scene.map.getCenter();
+    finish(false);
+    report([]);
+    const start = performance.now(),
+      ctrl = new AbortController();
+    let dispose: (() => void) | undefined;
+    const timed = () => {
+      finish(true);
+      if (!list.locked)
+        void fetch("/api/fleet/storage?id=" + encodeURIComponent(station.id), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ map: performance.now() - start }),
+        }).catch(() => {});
+    };
+    const follow = (map: GLMap) => {
+      ref.current = map;
+      magnify(map.getZoom());
+      map.on("moveend", () => {
+        magnify(map.getZoom());
+        const c = map.getCenter();
         aim({ lat: c.lat, lon: c.lng });
-        rotate(scene.map.getBearing());
-        if (scene.map.getPitch() > 0) {
-          pitch(scene.map.getPitch());
+        rotate(map.getBearing());
+        if (map.getPitch() > 0) {
+          pitch(map.getPitch());
           tilt(true);
         }
       });
-      return () => {
-        ref.current = null;
-        scene.dispose();
-      };
-    } catch {
-      fail(true);
-    }
-  }, [o, terrain]);
+    };
+    const first = presets[base];
+    if (online)
+      createScene(
+        container.current,
+        {
+          camera: view.current ?? { center: flat(o), zoom: first.zoom, pitch: three ? angle : 0, bearing },
+          level: levels[quality]!,
+          look: lookRef.current,
+          onReady: timed,
+          onTrouble: (id) => report((a) => [...a, id]),
+          onPick: pick,
+        },
+        ctrl.signal,
+      )
+        .then((scene) => {
+          if (ctrl.signal.aborted) return scene.dispose();
+          scene3d.current = scene;
+          dispose = () => {
+            const c = scene.map.getCenter();
+            view.current = { center: [c.lng, c.lat], zoom: scene.map.getZoom(), pitch: scene.map.getPitch(), bearing: scene.map.getBearing() };
+            lastView.set(station.id, view.current);
+            scene3d.current = null;
+            scene.dispose();
+          };
+          follow(scene.map);
+          scene.apply(lookRef.current);
+          state(true);
+        })
+        .catch(() => {
+          if (!ctrl.signal.aborted) fail(true);
+        });
+    else
+      try {
+        const scene = surface(
+          container.current,
+          o,
+          terrain,
+          three ? angle : 0,
+          () => {
+            state(true);
+            scene.map.once("idle", timed);
+          },
+          () => fail(true),
+        );
+        dispose = scene.dispose;
+        inspectAt(scene.map, pick);
+        follow(scene.map);
+      } catch {
+        fail(true);
+      }
+    return () => {
+      ctrl.abort();
+      ref.current = null;
+      dispose?.();
+    };
+  }, [o, offlineDem, running, rebuild]);
+  useEffect(() => {
+    if (loaded) scene3d.current?.apply(lookRef.current);
+  }, [loaded, looks]);
+  useEffect(() => {
+    if (loaded) scene3d.current?.masts(pins3d);
+  }, [loaded, pins3d]);
   useEffect(() => {
     const m = ref.current;
     if (!loaded || !m || !m.getLayer("areas")) return;
     if (m.getSource("dem"))
       m.setTerrain(
-        three && grid && !globe
+        three && (online ? relief : grid) && !globe
           ? { source: "dem", exaggeration: vertical }
           : null,
       );
-  }, [loaded, three, vertical, grid, globe]);
+  }, [loaded, three, vertical, grid, globe, online, relief]);
   useEffect(() => {
     const m = ref.current;
     if (
@@ -929,7 +958,7 @@ function Scene() {
     setFeatures(
       m,
       "links",
-      links && base === "coverage"
+      links && (online || base === "coverage")
         ? live.flatMap((p) => {
             const loc = info.data?.[p.site]?.loc;
             return loc
@@ -952,7 +981,7 @@ function Scene() {
   ];
   const number = (
     label: string,
-    val: number,
+    val: number | "",
     update: (x: number) => void,
     min: number,
     max: number,
@@ -983,6 +1012,11 @@ function Scene() {
       />
       {name}
     </label>
+  );
+  const needHeight = t(
+    "Enter the antenna height above ground to calculate. It can be saved in Equipment.",
+    "أدخل ارتفاع الهوائي فوق الأرض لإجراء الحساب. يمكن حفظه في صفحة المعدات.",
+    "Saisissez la hauteur de l’antenne au-dessus du sol. Elle s’enregistre dans Équipement.",
   );
   const status = (p: typeof profile) =>
     !p
@@ -1026,18 +1060,57 @@ function Scene() {
     aim(o ?? null);
   };
   const flyDistrict = () => {
-    if (!local.district || !m || !o) return;
-    aim(geo(local.district));
+    const dense = online ? counted.data?.dense : local.district;
+    if (!dense || !m || !o) return;
+    aim(geo(dense));
     pitch(63);
     rotate(-32);
     tilt(true);
-    m.jumpTo({ center: local.district, zoom: 16.65, pitch: 63, bearing: -32 });
+    m.jumpTo({ center: dense, zoom: 16.65, pitch: 63, bearing: -32 });
     find(false);
   };
   useEffect(() => {
     if (findCluster && local.district && m) flyDistrict();
   }, [findCluster, local.district, m]);
+  const selectOnline = (s: LayerName) => {
+    const q = presets[s],
+      airspace = s === "globe" || s === "coverage";
+    chooseBase(s);
+    tilt(q.pitch > 0);
+    if (q.pitch) pitch(q.pitch);
+    rotate(q.bearing);
+    mode(s === "coverage" ? 0 : 7);
+    toggle(airspace);
+    connect(airspace);
+    aircraft(airspace);
+    ray(false);
+    zone(false);
+    pick(null);
+    photo(q.photo);
+    // Sharp imagery already shows the streets, so they are drawn over it only in the hybrid scene.
+    streets(q.roads && (s !== "buildings" || kind === "open"));
+    label(q.labels);
+    build(q.buildings);
+    colour(q.tint);
+    curve(q.contour);
+    showDem(true);
+    aim(o ?? null);
+    if (!o) return;
+    view.current = { center: flat(o), zoom: q.zoom, pitch: q.pitch, bearing: q.bearing };
+    m?.jumpTo(view.current);
+  };
+  const chooseKind = (v: Imagery) => {
+    setKind(v);
+    photo(true);
+    if (base === "buildings") streets(v === "open");
+  };
+  const chooseHour = (v: Hour) => {
+    dawn(v);
+    illuminate(lighting[v].sun);
+    elevation(lighting[v].elevation);
+  };
   const selectScene = (s: LayerName) => {
+    if (online) return selectOnline(s);
     const aerial = ["satellite", "hybrid"].includes(s),
       localMap = ["street", "buildings", "hybrid"].includes(s);
     const airspace = s === "globe" || s === "coverage",
@@ -1074,10 +1147,11 @@ function Scene() {
         bearing: s === "terrain" ? 163 : 0,
       });
   };
+  const away = picked && o ? distanceBearing(o, picked) : null;
   const visitPoint = () => {
-    if (!reading || reading.km < 0.03 || reading.km > 130) return;
-    turn(reading.bearing);
-    range(reading.km);
+    if (!away || away.km < 0.03 || away.km > 130) return;
+    turn(away.bearing);
+    range(away.km);
     ray(true);
   };
   const nearbyStats = site?.atlas?.vectors?.counts?.[Math.round(nearby * 1000)];
@@ -1157,10 +1231,27 @@ function Scene() {
             <SlidersHorizontal size={15} />
             {controls}
           </button>
-          <button onClick={() => dark(!night)} data-tool="night">
-            {night ? <Sun size={16} /> : <Moon size={16} />}
-            {night ? t("Day", "نهار", "Jour") : t("Night", "ليل", "Nuit")}
-          </button>
+          <Seg<Hour>
+            value={hour}
+            onChange={chooseHour}
+            label={t("Light", "الإضاءة", "Lumière")}
+            items={[
+              ["day", t("Day", "نهار", "Jour")],
+              ["sunset", t("Sunset", "غروب", "Couchant")],
+              ["night", t("Night", "ليل", "Nuit")],
+            ]}
+          />
+          {online && (
+            <Seg<Imagery>
+              value={kind}
+              onChange={chooseKind}
+              label={t("Imagery", "الصور", "Imagerie")}
+              items={[
+                ["open", t("Open imagery", "صور مفتوحة", "Imagerie libre")],
+                ["detail", t("High detail (Esri)", "دقة عالية (Esri)", "Haute définition (Esri)")],
+              ]}
+            />
+          )}
           <select
             aria-label={t("Quality", "الجودة", "Qualité")}
             value={quality}
@@ -1195,7 +1286,8 @@ function Scene() {
             data-tool="center"
             title={t("Station", "المحطة", "Station")}
             onClick={() => {
-              if (o) {
+              if (o && online) m?.jumpTo({ center: flat(o), ...(base === "buildings" ? NEAR_VIEW : { zoom: presets[base].zoom }) });
+              else if (o) {
                 aim(o);
                 m?.jumpTo({
                   center: flat(o),
@@ -1208,10 +1300,33 @@ function Scene() {
             <Focus size={16} />
           </button>
         </div>
+        {online && kind === "detail" && !site?.esriKeyless && (
+          <form
+            className="surfaceOptions"
+            key={esriKey}
+            onSubmit={(e) => {
+              e.preventDefault();
+              setEsriKey(String(new FormData(e.currentTarget).get("key") ?? "").trim());
+            }}
+          >
+            <label>
+              {t("Esri API key", "مفتاح Esri", "Clé API Esri")}
+              <input name="key" type="password" autoComplete="off" dir="ltr" defaultValue={esriKey} />
+            </label>
+            <button>{t("Save", "حفظ", "Enregistrer")}</button>
+            <p>
+              {t(
+                "High detail needs your own ArcGIS key. It is kept in this browser only and sent only to Esri. Without one, choose open imagery.",
+                "تحتاج الدقة العالية إلى مفتاح ArcGIS خاص بك. يُحفظ في هذا المتصفح فقط ولا يُرسل إلا إلى Esri. من دونه اختر الصور المفتوحة.",
+                "La haute définition exige votre clé ArcGIS, gardée dans ce navigateur et envoyée à Esri seulement. Sinon, choisissez l’imagerie libre.",
+              )}
+            </p>
+          </form>
+        )}
         {settings && (
           <div className="surfaceOptions">
             {control(
-              t("Local imagery", "صور فضائية", "Imagerie"),
+              t("Satellite imagery", "صور فضائية", "Imagerie satellite"),
               imagery,
               photo,
             )}
@@ -1222,6 +1337,8 @@ function Scene() {
                 roads,
                 streets,
               )}
+            {online && control(t("Place names", "أسماء الأماكن", "Noms de lieux"), names, label)}
+            {online && control(t("Height colours", "ألوان الارتفاع", "Teintes d’altitude"), tint, colour)}
             {control(
               t(
                 "Contours · 20 / 100 m",
@@ -1231,7 +1348,7 @@ function Scene() {
               contour,
               curve,
             )}
-            {control(t("Shadows", "الظلال", "Ombres"), shadows, shade)}
+            {control(online ? t("Relief shading", "تظليل التضاريس", "Ombrage du relief") : t("Shadows", "الظلال", "Ombres"), shadows, shade)}
             {control(
               t("Radio paths", "مسارات الاتصال", "Liaisons"),
               links,
@@ -1251,13 +1368,15 @@ function Scene() {
               5,
               85,
             )}
-            <p>
-              {t(
-                "Local layers only. Online 3D coverage varies by region. Optional Google and ion access requires CL_ATLAS_REMOTE=1 and a session key.",
-                "الطبقات محلية. تختلف التغطية ثلاثية الأبعاد عبر الإنترنت بحسب المنطقة. يتطلب Google وion تفعيل CL_ATLAS_REMOTE=1 ومفتاح جلسة.",
-                "Calques locaux. La couverture 3D en ligne varie selon la région. Google et ion nécessitent CL_ATLAS_REMOTE=1 et une clé.",
-              )}
-            </p>
+            {!online && (
+              <p>
+                {t(
+                  "Local layers only. Optional Google and ion access requires CL_ATLAS_REMOTE=1 and a session key.",
+                  "الطبقات محلية. يتطلب Google وion تفعيل CL_ATLAS_REMOTE=1 ومفتاح جلسة.",
+                  "Calques locaux. Google et ion nécessitent CL_ATLAS_REMOTE=1 et une clé.",
+                )}
+              </p>
+            )}
           </div>
         )}
         <div className="atlasExtras">
@@ -1284,12 +1403,16 @@ function Scene() {
                 )}
               </span>
             ))}
-          {readyDem &&
+          {online &&
+            !hide &&
+            offset === 0 &&
+            control(t("Live aircraft", "طائرات حية", "Avions en direct"), air, aircraft)}
+          {(online || readyDem) &&
             control(t("Sight line", "خط النظر", "Visée"), showRay, ray)}
-          {readyDem &&
+          {(online || readyDem) &&
             control(t("Relief", "التضاريس", "Relief"), relief, showDem)}
           {three &&
-            grid &&
+            (online ? relief : grid) &&
             slider(
               t("Terrain", "التضاريس ×", "Relief"),
               vertical,
@@ -1362,6 +1485,7 @@ function Scene() {
           </div>
           <div className="inline wrap">
             {!hide &&
+              !online &&
               offset === 0 &&
               control(
                 t("Live aircraft", "طائرات حية", "Avions en direct"),
@@ -1407,7 +1531,7 @@ function Scene() {
               180,
             )}
             {three &&
-              slider(t("Tilt", "الميل", "Inclinaison"), angle, pitch, 5, 72)}
+              slider(t("Tilt", "الميل", "Inclinaison"), angle, pitch, 5, online ? 80 : 72)}
             {slider(
               t("Opacity", "الشفافية", "Opacité"),
               opacity,
@@ -1419,7 +1543,7 @@ function Scene() {
             )}
           </div>
         )}
-        {imagery && !site?.atlas?.imagery && (
+        {!online && imagery && !site?.atlas?.imagery && (
           <div className="hint">
             {t(
               "Local satellite scene unavailable",
@@ -1427,6 +1551,21 @@ function Scene() {
               "Image locale indisponible",
             )}
           </div>
+        )}
+        {online && !globe && imagery && kind === "open" && !roads && zoom > 14.5 && (
+          <div className="hint">
+            {t(
+              "Open imagery shows 10 m per point, so it blurs this close. Choose high detail for a sharp picture.",
+              "دقة الصور المفتوحة 10 أمتار لكل نقطة، فتبدو ضبابية عند هذا التقريب. اختر الدقة العالية لصورة واضحة.",
+              "L’imagerie libre a 10 m par point et devient floue à cette échelle. Choisissez la haute définition.",
+            )}
+          </div>
+        )}
+        {trouble.length > 0 && (
+          <p className="notice">
+            {t("Some map data did not load:", "تعذّر تحميل بعض بيانات الخارطة:", "Données non chargées :")}{" "}
+            {[...new Set(trouble.map((id) => sources[id] ?? id))].join(t(", ", "، ", ", "))}
+          </p>
         )}
         {local.error && (
           <p className="notice">
@@ -1439,6 +1578,7 @@ function Scene() {
         )}
         <div
           className="fieldScene"
+          data-state={failed ? "failed" : drawn || globe ? "ready" : "loading"}
           data-painted={local.painted ? "yes" : "no"}
           data-buildings={local.structures.length}
           data-air={live.length}
@@ -1469,6 +1609,7 @@ function Scene() {
               range={nearby}
               coverage={volumes}
               compare={comp}
+              online={!!online}
               cloud={!!site?.atlas?.cloud}
               onPick={pick}
               focus={local.district}
@@ -1483,7 +1624,7 @@ function Scene() {
               </span>
             </div>
           )}
-          {!globe && (
+          {!globe && !online && (
             <div className="sceneCredit" dir="ltr">
               {(roads || houses) && (
                 <>
@@ -1516,8 +1657,13 @@ function Scene() {
               </bdi>
               {picked.quality && (
                 <span>
-                  {picked.quality === "tag"
-                    ? t("OSM height", "ارتفاع مسجّل", "Hauteur OSM") +
+                  {picked.quality === "typical"
+                    ? t("Assumed, height not recorded", "ارتفاع مفترض لعدم وجود قياس", "Supposée, non enregistrée") +
+                      " ≈ " +
+                      n(picked.m) +
+                      " m"
+                    : picked.quality === "tag"
+                    ? t("Recorded height", "ارتفاع مسجّل", "Hauteur enregistrée") +
                       " " +
                       n(picked.m, 1) +
                       " m"
@@ -1533,16 +1679,16 @@ function Scene() {
                         )}
                 </span>
               )}
-              {reading && (
+              {away && (
                 <>
                   <span>
-                    {dist(reading.km, 3)} · {n(reading.bearing, 1)}°
+                    {dist(away.km, 3)} · {n(away.bearing, 1)}°
                   </span>
-                  <span>
-                    DSM {n(reading.h)} m · ∠ {n(reading.angle, 2)}°
+                  <span hidden={!reading}>
+                    DSM {n(reading?.h)} m · ∠ {n(reading?.angle, 2)}°
                   </span>
                   <button
-                    disabled={reading.km < 0.03 || reading.km > 130}
+                    disabled={(!online && !readyDem) || away.km < 0.03 || away.km > 130}
                     onClick={visitPoint}
                   >
                     {t(
@@ -1555,15 +1701,27 @@ function Scene() {
               )}
             </div>
           )}
-          {(!loaded || failed) && !globe && (
-            <div style={{ position: "relative", color: "white", padding: 18 }}>
-              {info.error || failed || (info.data && !o)
-                ? t(
-                    "Check WebGL2 and receiver coordinates. The relative map remains available.",
-                    "تحقق من WebGL2 وإحداثيات المحطة. تبقى الخريطة النسبية متاحة.",
-                    "Vérifiez WebGL2 et les coordonnées. La carte relative reste accessible.",
-                  )
-                : "…"}
+          {(failed || !!(info.data && !o) || (online ? !drawn : !loaded)) && !globe && (
+            <div className="reliefNote" role={failed ? "alert" : "status"}>
+              {failed
+                ? online
+                  ? t(
+                      "The map could not start. Check the internet connection and that the browser has WebGL2.",
+                      "تعذّر تشغيل الخارطة. تحقق من الإنترنت ومن دعم المتصفح لـ WebGL2.",
+                      "Échec du démarrage. Vérifiez Internet et la prise en charge de WebGL2.",
+                    )
+                  : t(
+                      "The map could not start. Check that the browser has WebGL2. The relative map remains available.",
+                      "تعذّر تشغيل الخارطة. تحقق من دعم المتصفح لـ WebGL2. تبقى الخريطة النسبية متاحة.",
+                      "Échec du démarrage. Vérifiez WebGL2. La carte relative reste accessible.",
+                    )
+                : info.data && !o
+                  ? t(
+                      "This station has no location yet. Enter it in Equipment.",
+                      "لا يوجد موقع لهذه المحطة بعد. أدخله في صفحة المعدات.",
+                      "Cette station n’a pas de position. Saisissez-la dans Équipement.",
+                    )
+                  : t("Loading the map…", "جارٍ تحميل الخارطة…", "Chargement de la carte…")}
             </div>
           )}
         </div>
@@ -1574,14 +1732,14 @@ function Scene() {
               {site.atlas.imagery.license}
             </span>
           )}
-          {!imagery && grid && (
+          {!imagery && grid && !online && (
             <span className="reliefLegend" dir="ltr">
               <b>0 m</b>
               <i />
               <b>2,100 m</b> · DSM
             </span>
           )}
-          {(roads || houses) && (
+          {!online && (roads || houses) && (
             <a
               target="_blank"
               rel="noreferrer"
@@ -1616,7 +1774,7 @@ function Scene() {
               ft
             </span>
           )}
-          {base === "buildings" && local.district && (
+          {(online ? counted.data?.dense : base === "buildings" && local.district) && (
             <button data-tool="district" onClick={flyDistrict}>
               {t("Densest mapped block", "أكثف تجمع مرسوم", "Îlot dense")}
             </button>
@@ -1631,7 +1789,7 @@ function Scene() {
             )}
           </p>
         )}
-        {(houses || around) && (
+        {(online ? around : houses || around) && (
           <div className="districtBox">
             <b>
               {t(
@@ -1663,10 +1821,24 @@ function Scene() {
                   {t("Unknown", "مجهول", "Inconnu")} {n(unknown)}
                 </span>
               </>
+            ) : counted.data ? (
+              <>
+                <span>
+                  {t("Buildings", "المباني", "Bâtiments")}{" "}
+                  <b>{n(counted.data.recorded + counted.data.floors + counted.data.unknown)}</b>
+                </span>
+                <span>{t("Height recorded", "ارتفاع مسجّل", "Hauteur enregistrée")} {n(counted.data.recorded)}</span>
+                <span>{t("From floors", "من عدد الطوابق", "D’après les étages")} {n(counted.data.floors)}</span>
+                <span>{t("Assumed", "مفترض", "Supposée")} {n(counted.data.unknown)}</span>
+              </>
+            ) : online && nearby > 1 ? (
+              t("Counted up to 1 km. Choose 500 m or 1 km.", "يُحسب العدد حتى 1 كم. اختر 500 م أو 1 كم.", "Comptage jusqu’à 1 km. Choisissez 500 m ou 1 km.")
+            ) : online && !counted.error ? (
+              "…"
             ) : (
               t("No extract", "لا تتوفر بيانات", "Données absentes")
             )}
-            <p>
+            <p hidden={!nearbyStats}>
               {t(
                 "Counts use representative points in the selected radius. Tower symbols and untagged heights (3 m buildings, 12 m towers) are visual placeholders. Tagged levels use 3 m per floor. The DSM already contains surface features. No building heights are added to it for calculations.",
                 "تُحسب المعالم وفق نقطة ممثلة داخل النطاق. المباني المجهولة ترسم بارتفاع رمزي 3 م والأبراج 12 م، ويُقدّر الطابق بـ3 م. نموذج DSM يمثل السطح وقد يتضمن العوائق، لذلك لا تُضاف إليه ارتفاعات المباني حسابيًا.",
@@ -1723,6 +1895,30 @@ function Scene() {
                 </strong>
               </button>
             ))}
+          </div>
+        )}
+        {showRay && h == null && (
+          <form
+            className="compareBand"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const v = Number(new FormData(e.currentTarget).get("agl") || NaN);
+              if (v >= 0 && v <= 300) height(v);
+            }}
+          >
+            <label>
+              {t("Antenna · m AGL", "الهوائي فوق الأرض · م", "Antenne · m AGL")}
+              <input name="agl" type="number" min={0} max={300} step={0.5} required />
+            </label>
+            <button>{t("Calculate", "احسب", "Calculer")}</button>
+            <span>{needHeight}</span>
+          </form>
+        )}
+        {showRay && wantDem && !terrain && (
+          <div className="compareBand" role="status">
+            {dem.error
+              ? t("Terrain heights could not be read.", "تعذّرت قراءة ارتفاعات التضاريس.", "Altitudes illisibles.")
+              : t("Reading terrain heights…", "جارٍ قراءة ارتفاعات التضاريس…", "Lecture des altitudes…")}
           </div>
         )}
         {showRay && profile && alt && (
@@ -1821,7 +2017,11 @@ function Scene() {
           <More page="map" />
         </div>
         <p className="hint">
-          {t(
+          {online ? t(
+            "Right-drag or Ctrl-drag to turn and tilt. Click a building or point for details. Most buildings have no recorded height and are drawn at a typical one; the sight-line tools use terrain only. Reception: direct ADS-B, 10 km cells.",
+            "اسحب بالزر الأيمن أو مع Ctrl للدوران والميل. انقر على مبنى أو نقطة للتفاصيل. معظم المباني بلا ارتفاع مسجّل وتُرسم بارتفاع نموذجي، وتعتمد أدوات خط النظر على التضاريس فقط. الرصد: ADS-B مباشر وخلايا 10 كم.",
+            "Glissez avec le bouton droit ou Ctrl pour tourner et incliner. Cliquez pour les détails. Peu de bâtiments ont une hauteur connue ; la visée n’utilise que le relief. ADS-B direct, cellules de 10 km.",
+          ) : t(
             "Offline Natural Earth · schematic coastlines. Tap a feature for details. Direct ADS-B, 10 km cells. Historical layer stays fixed until refresh. Live points update every 5 s.",
             "خريطة محلية من Natural Earth بساحل تقريبي. اضغط العنصر للتفاصيل. خلايا 10 كم للرصد المباشر. التاريخ ثابت حتى التحديث والمواضع الحية تتحدّث كل خمس ثوانٍ.",
             "Natural Earth hors ligne · côtes indicatives. Cliquez une zone. ADS-B direct, cellules de 10 km. Historique fixe, points en direct toutes les 5 s.",
@@ -1880,9 +2080,35 @@ function Scene() {
           "التضاريس وخط النظر",
           "Relief et visibilité",
         )}
-        sub="Copernicus DEM · GLO-30 / GLO-90 · EGM2008"
+        sub={readyDem ? "Copernicus DEM · GLO-30 / GLO-90 · EGM2008" : online ? "Mapterhorn · Copernicus DEM" : ""}
       >
-        {!readyDem ? (
+        {online && !terrain ? (
+          <div className="inline wrap">
+            {dem.error ? (
+              <p className="notice">
+                {t(
+                  "Terrain heights could not be read, so nothing was calculated. Check the internet connection.",
+                  "تعذّرت قراءة ارتفاعات التضاريس، فلم يُحسب شيء. تحقق من الإنترنت.",
+                  "Altitudes illisibles : aucun calcul effectué. Vérifiez Internet.",
+                )}{" "}
+                <button onClick={dem.reload}>{t("Retry", "إعادة المحاولة", "Réessayer")}</button>
+              </p>
+            ) : wantDem ? (
+              <span role="status">{t("Reading terrain heights…", "جارٍ قراءة ارتفاعات التضاريس…", "Lecture des altitudes…")}</span>
+            ) : (
+              <>
+                <button className="primary" data-tool="sight" onClick={() => see(true)}>
+                  {t("Calculate line of sight", "حساب خط النظر", "Calculer la visée")}
+                </button>
+                <span>
+                  {readyDem
+                    ? t("Uses this station's local terrain file.", "يستخدم ملف التضاريس المحلي لهذه المحطة.", "Utilise le relief local de la station.")
+                    : t("Reads terrain up to 130 km around the station, once.", "يقرأ التضاريس حتى 130 كم حول المحطة مرة واحدة.", "Lit une fois le relief jusqu’à 130 km.")}
+                </span>
+              </>
+            )}
+          </div>
+        ) : !online && !readyDem ? (
           <p className="notice">
             {t(
               "No offline DEM linked. Import a local HGT file in Terrain or install a site package.",
@@ -1900,7 +2126,7 @@ function Scene() {
                   "الهوائي فوق الأرض · م",
                   "Antenne · m AGL",
                 ),
-                h ?? 0,
+                h ?? "",
                 height,
                 0,
                 300,
@@ -2180,10 +2406,10 @@ function Scene() {
               </>
             ) : (
               <p className="notice">
-                {t(
-                  "Height or terrain missing",
-                  "الارتفاع أو التضاريس غير متاح",
-                  "Hauteur ou relief manquant",
+                {h == null ? needHeight : t(
+                  "No terrain height at the station.",
+                  "لا يتوفر ارتفاع التضاريس عند المحطة.",
+                  "Altitude du terrain inconnue à la station.",
                 )}
               </p>
             )}
@@ -2197,10 +2423,16 @@ function Scene() {
               {site?.types.ground} · ? {site?.types.unknown}
             </p>
             <small dir="ltr">
-              Produced using Copernicus WorldDEM-30 and WorldDEM-90 © DLR e.V.
-              2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided
-              under COPERNICUS by the European Union and ESA, all rights
-              reserved.
+              {readyDem ? (
+                "Produced using Copernicus WorldDEM-30 and WorldDEM-90 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA, all rights reserved."
+              ) : (
+                <>
+                  <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">
+                    © Mapterhorn
+                  </a>{" "}
+                  · ≈ {terrain?.grids.map((g) => g.res + " m").join(" / ")} (132 / 42 / 11 km)
+                </>
+              )}
             </small>
           </>
         )}

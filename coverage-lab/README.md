@@ -70,7 +70,7 @@ All optional, in `.env` or as environment variables. `.env.example` describes ea
 
 - There's no login. Anyone who can reach the machine on port 8505 can open the page, including your Tailscale network. It isn't built to be exposed to the internet: share it more widely at your own risk.
 - If others can open it, set `LOCK_SETTINGS=on`. The Live page's aircraft list (callsign, distance, bearing) doesn't show your location, but anyone can work it out to within a few hundred metres by looking up those aircraft on a public tracking map, so also set `SHOW_AIRCRAFT=off`.
-- No telemetry, no accounts. The page loads nothing from the internet, with one exception: the realistic 3D map. It is off until you press Start, and then your browser streams terrain, imagery and buildings for the area you view from public map services, which shows them roughly where the station is. Set `CL_ONLINE_MAPS=off` to remove it.
+- No telemetry, no accounts. The page loads nothing from the internet, with one exception: the realistic 3D map. It is off until you press Start, and then your browser streams terrain, imagery and buildings for the area you view from public map services, which shows them roughly where the station is. Set `CL_ONLINE_MAPS=off` to remove it. High-detail imagery needs your own Esri key, which is kept in your browser.
 
 ## Upgrading
 

@@ -13,6 +13,7 @@ import {
 } from "./atlasModel.ts";
 import type { LatLon } from "../../../src/collector/geo.ts";
 import type { Feature } from "geojson";
+import { imagery } from "./reliefModel.ts";
 type Library = typeof import("./globeRuntime.ts");
 function loadCesium() {
   (window as Window & { CESIUM_BASE_URL?: string }).CESIUM_BASE_URL = "/globe/";
@@ -23,7 +24,12 @@ function loadCesium() {
     css.href = "/globe/Widgets/widgets.css";
     document.head.append(css);
   }
-  return import("./globeRuntime.ts");
+  // The globe starts one helper thread per processor core and keeps them until the page closes.
+  // It reads the core count while loading, so a low one is shown to it just for that moment.
+  Object.defineProperty(navigator, "hardwareConcurrency", { value: 3, configurable: true });
+  return import("./globeRuntime.ts").finally(() => {
+    delete (navigator as { hardwareConcurrency?: number }).hardwareConcurrency;
+  });
 }
 type Site = {
   loc: LatLon;
@@ -52,6 +58,7 @@ type Props = {
   coverage: Feature[];
   compare?: { base: number; raised: number; target: number; xy: XY };
   cloud: boolean;
+  online: boolean;
   onPick: (p: Picked) => void;
   focus: XY | null;
 };
@@ -199,6 +206,12 @@ export default function AtlasGlobe(p: Props) {
         credit: "Natural Earth",
       });
       v.imageryLayers.addImageryProvider(base);
+      if (p.online) {
+        const open = imagery("open", "");
+        v.imageryLayers.addImageryProvider(
+          new C.UrlTemplateImageryProvider({ url: open.tiles[0]!, maximumLevel: open.maxzoom, credit: open.attribution }),
+        );
+      }
       for (const tex of p.map) {
         const provider = await C.SingleTileImageryProvider.fromUrl(tex.url, {
           rectangle: C.Rectangle.fromDegrees(...tex.bounds),
@@ -217,7 +230,7 @@ export default function AtlasGlobe(p: Props) {
     return () => {
       active = false;
     };
-  }, [ready, textureKey]);
+  }, [ready, textureKey, p.online]);
   useEffect(() => {
     if (!ready) return;
     const { C, v } = ready,

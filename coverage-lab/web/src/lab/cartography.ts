@@ -40,7 +40,7 @@ export function setFeatures(m: GLMap, id: string, features: Feature[]) {
   });
 }
 export function vectorBase(m: GLMap) {
-  for (const name of ["context", "structures", "shells", "links"])
+  for (const name of ["context", "structures"])
     m.addSource(name, {
       type: "geojson",
       data: empty,
@@ -172,6 +172,12 @@ export function vectorBase(m: GLMap) {
       "fill-extrusion-vertical-gradient": true,
     },
   });
+  rayLayers(m);
+}
+/** Rings, sight-line arcs and radio paths. */
+export function rayLayers(m: GLMap, before?: string) {
+  for (const name of ["shells", "links"])
+    m.addSource(name, { type: "geojson", data: empty, buffer: 64, tolerance: 0.375 });
   m.addLayer({
     id: "shells",
     source: "shells",
@@ -181,7 +187,7 @@ export function vectorBase(m: GLMap) {
       "line-width": ["case", ["==", ["get", "ring"], 2], 1.5, 4],
       "line-opacity": 0.93,
     },
-  });
+  }, before);
   m.addLayer({
     id: "links",
     source: "links",
@@ -191,6 +197,82 @@ export function vectorBase(m: GLMap) {
       "line-width": 1.4,
       "line-opacity": 0.77,
       "line-dasharray": [3, 3],
+    },
+  }, before);
+}
+/** Recorded reception drawn over any base: flat layers go under `before`, aircraft and columns on top. */
+export function overlayLayers(m: GLMap, before?: string) {
+  for (const id of ["areas", "paths", "dots", "density", "cols"])
+    m.addSource(id, { type: "geojson", data: empty });
+  m.addLayer({
+    id: "areas",
+    type: "fill",
+    source: "areas",
+    paint: { "fill-color": ["get", "color"], "fill-opacity": 0.55 },
+  }, before);
+  m.addLayer({
+    id: "paths",
+    type: "line",
+    source: "paths",
+    paint: {
+      "line-color": ["get", "color"],
+      "line-width": 2.2,
+      "line-opacity": 0.92,
+    },
+  }, before);
+  m.addLayer({
+    id: "density",
+    type: "heatmap",
+    source: "density",
+    paint: {
+      "heatmap-weight": ["get", "w"],
+      "heatmap-radius": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        8,
+        8,
+        32,
+        11,
+        70,
+      ],
+      "heatmap-color": [
+        "interpolate",
+        ["linear"],
+        ["heatmap-density"],
+        0,
+        "transparent",
+        0.17,
+        "#168abc",
+        0.4,
+        "#18cfb8",
+        0.68,
+        "#f7d163",
+        1,
+        "#fb6a51",
+      ],
+    },
+  }, before);
+  m.addLayer({
+    id: "cols",
+    type: "fill-extrusion",
+    source: "cols",
+    paint: {
+      "fill-extrusion-color": ["get", "color"],
+      "fill-extrusion-height": ["get", "m"],
+      "fill-extrusion-opacity": 0.67,
+    },
+  });
+  m.addLayer({
+    id: "dots",
+    type: "circle",
+    source: "dots",
+    paint: {
+      "circle-color": ["get", "color"],
+      "circle-radius": ["get", "r"],
+      "circle-stroke-color": "#102338",
+      "circle-stroke-width": 1.2,
     },
   });
 }

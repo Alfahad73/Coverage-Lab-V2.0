@@ -5,7 +5,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Stations } from "../stations/manager.ts";
 import type { Feed } from "../stations/feed.ts";
 import { checkSameOrigin, HttpError, readJson } from "../server/markers-api.ts";
-import { onlineMaps } from "../server/online-maps.ts";
+import { esriKeyless, onlineMaps } from "../server/online-maps.ts";
 import { sendJson } from "../server/send.ts";
 import { manual, setting, put } from "./tracks.ts";
 import { distanceBearing } from "../collector/geo.ts";
@@ -310,6 +310,7 @@ function fieldInfo(f: Feed, show: boolean) {
   return {
     loc,
     online: onlineMaps(),
+    esriKeyless: esriKeyless(),
     grids,
     atlas: linked
       ? {

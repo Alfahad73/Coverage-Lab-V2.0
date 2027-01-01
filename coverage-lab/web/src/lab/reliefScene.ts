@@ -5,7 +5,6 @@ import {
   AttributionControl,
   FullscreenControl,
   Map as GLMap,
-  Marker,
   NavigationControl,
   ScaleControl,
   addProtocol,
@@ -17,7 +16,13 @@ import {
 import workerURL from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { PMTiles, Protocol } from "pmtiles";
-import { forward } from "./ground.ts";
+import { VectorTile } from "@mapbox/vector-tile";
+import { PbfReader } from "pbf";
+import { forward, type XY } from "./ground.ts";
+import { distanceBearing, type LatLon } from "../../../src/collector/geo.ts";
+import { overlayLayers, rayLayers } from "./cartography.ts";
+import { contourTiles } from "./reliefDem.ts";
+import type { Picked } from "./atlasModel.ts";
 import {
   buildingColor,
   buildingHeight,
@@ -26,38 +31,45 @@ import {
   imagery,
   latestRelease,
   lighting,
-  views,
-  type BuildingInfo,
   type Hour,
   type Imagery,
   type Level,
-  type ViewName,
 } from "./reliefModel.ts";
 
 setWorkerUrl(workerURL);
 setWorkerCount(2);
 
-export type ScenePin = { lat: number; lon: number; name: string; height: number | null };
-export type Camera = { center: [number, number]; zoom: number; pitch: number; bearing: number };
-export type SceneOptions = {
-  pins: ScenePin[];
-  level: Level;
+export type Camera = { center: XY; zoom: number; pitch: number; bearing: number };
+/** Everything about the picture that can change while the map runs. */
+export type Look = {
   hour: Hour;
-  photo: Imagery;
-  scale: number;
+  sun: number;
+  elevation: number;
+  photo: Imagery | null;
+  key: string;
+  roads: boolean;
+  labels: boolean;
   buildings: boolean;
-  camera?: Camera;
+  tint: boolean;
+  contour: boolean;
+  shade: boolean;
+};
+export type Mast = { loc: LatLon; h: number; color: string };
+export type Counts = { recorded: number; floors: number; unknown: number; dense: XY | null };
+export type SceneOptions = {
+  camera: Camera;
+  level: Level;
+  look: Look;
   onReady: () => void;
   onTrouble: (source: string) => void;
-  onPick: (b: BuildingInfo | null) => void;
+  onPick: (p: Picked) => void;
 };
 export type Scene = {
-  setHour: (h: Hour) => void;
-  setPhoto: (p: Imagery) => void;
-  setScale: (n: number) => void;
-  setBuildings: (on: boolean) => void;
-  go: (v: ViewName) => void;
-  camera: () => Camera;
+  map: GLMap;
+  apply: (look: Look) => void;
+  masts: (sites: Mast[]) => void;
+  /** Mapped buildings whose centre is within km (at most 1) of a place. */
+  count: (o: LatLon, km: number, signal: AbortSignal) => Promise<Counts>;
   dispose: () => void;
 };
 
@@ -81,23 +93,19 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
 
   const protocol = new Protocol();
   const archive = release ? `https://tiles.overturemaps.org/${release}/buildings.pmtiles` : "";
-  if (archive) protocol.add(new PMTiles(archive));
+  const footprints = archive ? new PMTiles(archive) : null;
+  if (footprints) protocol.add(footprints);
   addProtocol("pmtiles", protocol.tile);
+  addProtocol("contour", contourTiles());
 
-  const main = o.pins[0]!,
-    q = detail[o.level],
-    first = views.area;
-  const home: [number, number] = [main.lon, main.lat];
+  const q = detail[o.level];
+  let look = o.look;
   let map: GLMap;
   try {
     map = new GLMap({
       container: el,
-      center: home,
-      zoom: first.zoom,
-      pitch: first.pitch,
-      bearing: first.bearing,
       ...o.camera,
-      minZoom: 5,
+      minZoom: 3,
       maxZoom: 18.5,
       maxPitch: 80,
       attributionControl: false,
@@ -109,13 +117,16 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
       canvasContextAttributes: { antialias: q.smooth, powerPreference: "low-power" },
       style: {
         version: 8,
+        glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
         sources: {
-          ...(q.shade ? { slopes: elevation } : {}),
+          // A source loads tiles only while a visible layer uses it.
+          slopes: elevation,
+          lines: { type: "raster", tiles: ["contour://{z}/{x}/{y}"], tileSize: 512, minzoom: 9, maxzoom: 15 },
           dem: {
             ...elevation,
             attribution: '<a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> · Copernicus DEM',
           },
-          photo: { type: "raster", tileSize: 256, ...imagery[o.photo].source },
+          photo: { type: "raster", tileSize: 256, ...imagery(look.photo ?? "open", look.key) },
           ground: {
             type: "vector",
             url: "https://tiles.openfreemap.org/planet",
@@ -136,21 +147,31 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
         layers: [
           { id: "earth", type: "background", paint: { "background-color": "#d8cbb2" } },
           { id: "photo", type: "raster", source: "photo", paint: { "raster-fade-duration": 120 } },
-          ...(q.shade
-            ? [
-                {
-                  id: "shade",
-                  type: "hillshade" as const,
-                  source: "slopes",
-                  paint: {
-                    "hillshade-exaggeration": 0.28,
-                    "hillshade-shadow-color": "#2c2a33",
-                    "hillshade-highlight-color": "#fff4dc",
-                    "hillshade-accent-color": "#57504c",
-                  },
-                },
-              ]
-            : []),
+          {
+            id: "tint",
+            type: "color-relief",
+            source: "slopes",
+            layout: { visibility: "none" },
+            paint: {
+              "color-relief-opacity": 0.9,
+              "color-relief-color": [
+                "interpolate", ["linear"], ["elevation"],
+                0, "#dfe6c8", 50, "#cbdcae", 200, "#e6dfae", 500, "#dcbf86", 1000, "#bf946a", 1800, "#997263", 3000, "#cfc8c4", 4500, "#ffffff",
+              ],
+            },
+          },
+          {
+            id: "shade",
+            type: "hillshade",
+            source: "slopes",
+            paint: {
+              "hillshade-illumination-anchor": "map",
+              "hillshade-shadow-color": "#2c2a33",
+              "hillshade-highlight-color": "#fff4dc",
+              "hillshade-accent-color": "#57504c",
+            },
+          },
+          { id: "contours", type: "raster", source: "lines", layout: { visibility: "none" }, paint: { "raster-fade-duration": 0 } },
           {
             id: "green",
             type: "fill",
@@ -208,6 +229,14 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
               ] as never,
             },
           })),
+          {
+            id: "borders",
+            type: "line",
+            source: "ground",
+            "source-layer": "boundary",
+            filter: ["all", ["==", ["get", "admin_level"], 2], ["!=", ["get", "maritime"], 1]],
+            paint: { "line-color": "#7d6f83", "line-width": 1.1, "line-dasharray": [4, 2] },
+          },
           ...(archive
             ? (["building", "building_part"] as const).map((layer) => ({
                 id: layer,
@@ -218,7 +247,7 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
                 filter: (layer === "building"
                   ? ["all", ["!=", ["get", "has_parts"], true], ["!=", ["get", "is_underground"], true]]
                   : ["!=", ["get", "is_underground"], true]) as never,
-                layout: { visibility: o.buildings ? ("visible" as const) : ("none" as const) },
+                layout: { visibility: look.buildings ? ("visible" as const) : ("none" as const) },
                 paint: {
                   "fill-extrusion-color": buildingColor as never,
                   "fill-extrusion-height": buildingHeight as never,
@@ -231,8 +260,26 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
             id: "masts",
             type: "fill-extrusion",
             source: "masts",
-            paint: { "fill-extrusion-color": "#e8452f", "fill-extrusion-height": ["get", "m"] },
+            paint: { "fill-extrusion-color": ["get", "color"], "fill-extrusion-height": ["get", "m"] },
           },
+          ...(["streets", "places"] as const).map((id) => ({
+            id,
+            type: "symbol" as const,
+            source: "ground",
+            "source-layer": id === "places" ? "place" : "transportation_name",
+            minzoom: id === "places" ? 3 : 13,
+            ...(id === "places"
+              ? { filter: ["in", ["get", "class"], ["literal", ["country", "city", "town", "village", "suburb", "neighbourhood"]]] as never }
+              : {}),
+            layout: {
+              // Latin names: the map library cannot join Arabic letters without an extra download.
+              "text-field": ["coalesce", ["get", "name:en"], ["get", "name_en"], ["get", "name:latin"], ""] as never,
+              "text-font": ["Noto Sans Regular"],
+              "text-size": (id === "places" ? ["match", ["get", "class"], ["country", "city"], 15, "town", 13, 11] : 11) as never,
+              "symbol-placement": id === "places" ? ("point" as const) : ("line" as const),
+            },
+            paint: { "text-halo-width": 1.5 },
+          })),
         ],
       } as never,
     });
@@ -246,51 +293,78 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
   map.addControl(new ScaleControl({ maxWidth: 110 }), "bottom-left");
   map.addControl(new AttributionControl({ compact: true }), "bottom-right");
 
-  const pins = o.pins.map((p) => {
-    const tag = document.createElement("div");
-    tag.className = "sitePin";
-    tag.append(document.createElement("i"), document.createTextNode(p.name));
-    return new Marker({ element: tag, anchor: "bottom", offset: [0, -14] }).setLngLat([p.lon, p.lat]).addTo(map);
-  });
-
-  let photo = o.photo,
-    hour = o.hour;
+  let shown = look.photo ? look.photo + look.key : "";
+  const show = (id: string, on: boolean) => {
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+  };
   const paint = () => {
-    const l = lighting[hour],
-      sharp = photo === "detail";
+    const l = lighting[look.hour],
+      photo = look.photo,
+      sharp = photo === "detail",
+      day = look.hour !== "night";
+    if (photo && shown !== photo + look.key) {
+      // Replaced whole: new tiles alone would keep the old zoom limit and credit, and stay blurred close up.
+      shown = photo + look.key;
+      map.removeLayer("photo");
+      map.removeSource("photo");
+      map.addSource("photo", { type: "raster", tileSize: 256, ...imagery(photo, look.key) });
+      map.addLayer({ id: "photo", type: "raster", source: "photo", paint: { "raster-fade-duration": 120 } }, "tint");
+    }
     map.setSky(l.sky as never);
-    map.setLight(l.light as never);
+    map.setLight({ ...l.light, position: [1.4, look.sun, 90 - look.elevation] } as never);
+    show("photo", !!photo);
     map.setPaintProperty("photo", "raster-brightness-max", l.brightness);
     map.setPaintProperty("photo", "raster-saturation", l.saturation + (sharp ? 0 : 0.12));
     map.setPaintProperty("photo", "raster-contrast", sharp ? 0 : 0.1);
-    map.setPaintProperty("photo", "raster-brightness-min", sharp && hour === "day" ? 0.07 : 0);
-    map.setPaintProperty("earth", "background-color", l.earth);
-    // 10 m imagery turns to blur close up. It gives way to drawn ground there; sharp imagery stays.
-    map.setPaintProperty("photo", "raster-opacity", sharp ? 1 : ["interpolate", ["linear"], ["zoom"], 13, 1, 15.5, 0.45]);
-    for (const id of ["green", "park"])
-      map.setPaintProperty(id, "fill-opacity", sharp ? 0 : ["interpolate", ["linear"], ["zoom"], 13, 0, 15, 0.55 * l.brightness]);
-    map.setPaintProperty("water", "fill-opacity", sharp ? 0 : 0.72);
-    map.setPaintProperty("water", "fill-color", l.water);
+    map.setPaintProperty("photo", "raster-brightness-min", sharp && look.hour === "day" ? 0.07 : 0);
+    // 10 m imagery turns to blur close up. Where the ground is also drawn, the drawing takes over.
+    map.setPaintProperty("photo", "raster-opacity", sharp || !look.roads ? 1 : ["interpolate", ["linear"], ["zoom"], 13, 1, 15.5, 0.45]);
+    map.setPaintProperty("earth", "background-color", photo ? l.earth : day ? "#efe9db" : "#243440");
+    show("tint", look.tint);
+    map.setPaintProperty("tint", "color-relief-opacity", day ? 0.9 : 0.35);
+    show("shade", look.shade);
+    map.setPaintProperty("shade", "hillshade-illumination-direction", look.sun);
+    map.setPaintProperty("shade", "hillshade-illumination-altitude", look.elevation);
+    map.setPaintProperty("shade", "hillshade-exaggeration", photo ? 0.28 : 0.42);
+    show("contours", look.contour);
+    for (const id of ["green", "park"]) {
+      show(id, look.roads && !sharp);
+      map.setPaintProperty(id, "fill-opacity", photo ? ["interpolate", ["linear"], ["zoom"], 13, 0, 15, 0.55 * l.brightness] : 0.6 * l.brightness);
+    }
+    // Open imagery shows the sea almost black, so water is painted over it too.
+    show("water", !sharp);
+    map.setPaintProperty("water", "fill-opacity", photo ? 0.72 : 1);
+    map.setPaintProperty("water", "fill-color", photo || !day ? l.water : "#8fbdd3");
+    for (const id of ["kerb", "roads", "runways"]) show(id, look.roads);
     for (const id of ["kerb", "roads"])
-      map.setPaintProperty(id, "line-opacity", sharp ? 0 : ["interpolate", ["linear"], ["zoom"], 12, 0, 13.5, 0.9]);
-    map.setPaintProperty("roads", "line-color", l.road);
-    map.setPaintProperty("kerb", "line-color", l.kerb);
-    map.setPaintProperty("runways", "line-opacity", sharp ? 0 : 0.85);
+      map.setPaintProperty(id, "line-opacity", sharp ? 0.55 : ["interpolate", ["linear"], ["zoom"], 12, photo ? 0 : 0.7, 13.5, 0.9]);
+    map.setPaintProperty("roads", "line-color", photo || !day ? l.road : ["match", ["get", "class"], ["motorway", "trunk", "primary"], "#f0b45c", ["secondary", "tertiary"], "#ffe3a3", "#ffffff"]);
+    map.setPaintProperty("kerb", "line-color", photo || !day ? l.kerb : "#a89a83");
+    map.setPaintProperty("runways", "line-opacity", sharp ? 0.4 : 0.85);
+    show("borders", look.labels);
+    for (const id of ["streets", "places"]) {
+      show(id, look.labels);
+      const light = !!photo || !day;
+      map.setPaintProperty(id, "text-color", light ? "#ffffff" : "#25323b");
+      map.setPaintProperty(id, "text-halo-color", light ? "#14222ccc" : "#ffffffdd");
+    }
+    for (const id of ["building", "building_part"]) show(id, look.buildings);
   };
-  map.once("style.load", () => {
-    map.setTerrain({ source: "dem", exaggeration: o.scale });
-    paint();
-    (map.getSource("masts") as GeoJSONSource).setData({
-      type: "FeatureCollection",
-      features: o.pins
-        .filter((p) => p.height)
-        .map((p) => ({
-          type: "Feature",
-          properties: { m: p.height },
-          geometry: { type: "Polygon", coordinates: [Array.from({ length: 9 }, (_, i) => forward(p, i * 45, 0.0006))] },
-        })),
+  try {
+    await new Promise<void>((done, fail) => {
+      map.once("style.load", () => done());
+      signal.addEventListener("abort", () => fail(signal.reason), { once: true });
     });
-  });
+    const over = map.getLayer("building") ? "building" : "masts";
+    rayLayers(map, over);
+    overlayLayers(map, over);
+    paint();
+  } catch (e) {
+    map.remove();
+    removeProtocol("pmtiles");
+    removeProtocol("contour");
+    throw e;
+  }
   map.once("idle", o.onReady);
   // One report per service is enough. A missing tile (open sea, say) is normal.
   const told = new Set<string>();
@@ -302,41 +376,74 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
     o.onTrouble(id);
   });
   map.on("click", (e) => {
-    const layers = ["building", "building_part"].filter((id) => map.getLayer(id));
-    const hit = layers.length ? map.queryRenderedFeatures(e.point, { layers })[0] : undefined;
-    o.onPick(hit ? describeBuilding(hit.properties) : null);
+    const layers = ["dots", "building", "building_part", "cols", "areas"].filter((id) => map.getLayer(id));
+    const hit = map.queryRenderedFeatures(e.point, { layers })[0],
+      at = { lon: e.lngLat.lng, lat: e.lngLat.lat };
+    if (!hit?.layer.id.startsWith("building")) return o.onPick({ ...at, label: hit?.properties.txt });
+    const b = describeBuilding(hit.properties);
+    o.onPick({ ...at, label: b.name, kind: "building", m: b.m, quality: b.basis === "recorded" ? "tag" : b.basis === "floors" ? "levels" : "typical" });
   });
   const resize = new ResizeObserver(() => map.resize());
   resize.observe(el);
 
   return {
-    setHour(h) {
-      hour = h;
-      if (map.isStyleLoaded() || map.getTerrain()) paint();
-    },
-    setPhoto(p) {
-      photo = p;
-      if (!map.getLayer("photo")) return;
-      // Replaced whole: new tiles alone would keep the old zoom limit and credit, and stay blurred close up.
-      const order = map.getStyle().layers,
-        above = order[order.findIndex((l) => l.id === "photo") + 1]?.id;
-      map.removeLayer("photo");
-      map.removeSource("photo");
-      map.addSource("photo", { type: "raster", tileSize: 256, ...imagery[p].source });
-      map.addLayer({ id: "photo", type: "raster", source: "photo", paint: { "raster-fade-duration": 120 } }, above);
+    map,
+    apply(next) {
+      look = next;
       paint();
     },
-    setScale: (n) => map.setTerrain({ source: "dem", exaggeration: n }),
-    setBuildings(on) {
-      for (const id of ["building", "building_part"]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+    masts(sites) {
+      (map.getSource("masts") as GeoJSONSource).setData({
+        type: "FeatureCollection",
+        features: sites
+          .filter((p) => p.h > 0)
+          .map((p) => ({
+            type: "Feature",
+            properties: { m: p.h, color: p.color },
+            geometry: { type: "Polygon", coordinates: [Array.from({ length: 9 }, (_, i) => forward(p.loc, i * 45, 0.0006))] },
+          })),
+      });
     },
-    go: (v) => void map.flyTo({ center: home, ...views[v], duration: 1400 }),
-    camera: () => ({ center: map.getCenter().toArray() as [number, number], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }),
+    async count(at, km, stop) {
+      if (!footprints || km > 1) throw Error("range");
+      const Z = 14,
+        size = 2 ** Z,
+        tx = (lon: number) => Math.floor(((lon + 180) / 360) * size),
+        ty = (lat: number) => Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * size);
+      const [n, e, s, w] = [0, 90, 180, 270].map((b) => forward(at, b, km)) as [XY, XY, XY, XY];
+      const out: Counts = { recorded: 0, floors: 0, unknown: 0, dense: null },
+        seen = new Set<unknown>(),
+        cells = new Map<string, { n: number; at: XY }>();
+      for (let x = tx(w[0]); x <= tx(e[0]); x++)
+        for (let y = ty(n[1]); y <= ty(s[1]); y++) {
+          const tile = await footprints.getZxy(Z, x, y, stop);
+          const layer = tile && new VectorTile(new PbfReader(new Uint8Array(tile.data))).layers.building;
+          for (let i = 0; layer && i < layer.length; i++) {
+            const f = layer.feature(i),
+              id = f.properties.id ?? f.id ?? x + "/" + y + "/" + i;
+            if (seen.has(id) || f.properties.is_underground === true) continue;
+            const ring = f.loadGeometry()[0]!,
+              mid = ring.reduce((a, p) => [a[0]! + p.x / ring.length, a[1]! + p.y / ring.length], [0, 0]);
+            const lon = ((x + mid[0]! / layer.extent) / size) * 360 - 180,
+              lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + mid[1]! / layer.extent)) / size))) * 180) / Math.PI;
+            if (distanceBearing(at, { lat, lon }).km > km) continue;
+            seen.add(id);
+            const basis = describeBuilding(f.properties).basis;
+            out[basis === "typical" ? "unknown" : basis]++;
+            const key = Math.floor(lon * 330) + "/" + Math.floor(lat * 330),
+              cell = cells.get(key) ?? { n: 0, at: [lon, lat] as XY };
+            cell.n++;
+            cells.set(key, cell);
+          }
+        }
+      out.dense = [...cells.values()].sort((a, b) => b.n - a.n)[0]?.at ?? null;
+      return out;
+    },
     dispose() {
       resize.disconnect();
-      for (const p of pins) p.remove();
       map.remove();
       removeProtocol("pmtiles");
+      removeProtocol("contour");
     },
   };
 }
