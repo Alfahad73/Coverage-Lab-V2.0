@@ -117,11 +117,13 @@ The station in its real surroundings: terrain, satellite imagery, roads and buil
 - **Start 3D map / Turn off map**: nothing loads until started. Turning it off, or hiding the tab for a minute, releases the map.
 - **Scene buttons**: street, satellite, hybrid, topographic, 3D terrain, 3D buildings, coverage and Cesium 3D.
 - **Mouse**: drag to move, wheel to zoom, right-drag or Ctrl-drag to turn and tilt; click a building or point for its details.
-- **Layers & lighting**: imagery, buildings, roads, contours, shadows, sun position, rotation, tilt and opacity.
-- **500 m to 10 km**: frames the area around the antenna and lists the highest obstacles.
+- **Layers & lighting**: imagery, buildings, roads, place names, height colours, contours, relief and building shadows, radio paths, sun position, rotation, tilt and opacity. **Day / Sunset / Night** sets the light.
+- **Around antenna, 500 m to 10 km**: frames the area around the antenna and lists the highest obstacles.
 - **Reception layers & period**: heatmap, altitude, RSSI, exclusive and shared cells, reference detection, handover and station colours, for the chosen period and altitude.
-- **Live aircraft and tracks**: current positions, and paths for the last 15 minutes.
-- **Sight line**: checks the view to an aircraft and compares it with a raised antenna. Enter the antenna height first.
+- **Live aircraft**: on in every scene until you turn it off. Each plane points along its track, at its reported altitude in 3D and coloured by it. Grey means the altitude is unknown, a round dot that the direction is.
+- **Show all aircraft / Back to station**: close to the antenna most aircraft are outside the view. The line under the map counts them, and the button widens the view to fit them all.
+- **Tracks · last 15 min**: recorded paths, under Reception layers & period.
+- **Sight line**: checks the view to an aircraft and compares it with a raised antenna. Enter the antenna height first. It uses terrain only, not buildings.
 - **High detail (Esri)**: sharper imagery with your own ArcGIS key, kept in this browser.
 - **Quality**: lower it on an older computer.
 

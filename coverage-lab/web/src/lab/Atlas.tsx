@@ -47,6 +47,7 @@ import {
   type Quality,
 } from "./atlasModel.ts";
 import { vectorBase, inspectAt, overlayLayers, setFeatures } from "./cartography.ts";
+import { addPlanes, unique, type Planes, type Seen } from "./planes.ts";
 import { useSurface } from "./useSurface.ts";
 import { createScene, type Camera, type Look, type Scene as Relief } from "./reliefScene.ts";
 import { levels, lighting, presets, NEAR_VIEW, type Hour, type Imagery } from "./reliefModel.ts";
@@ -280,6 +281,9 @@ function Scene() {
     [findCluster, find] = useState(false);
   const [kind, setKind] = useSaved<Imagery>("relief.photo", "open", (v) => v === "open" || v === "detail"),
     [esriKey, setEsriKey] = useSaved<string>("relief.esri", "", (v) => typeof v === "string");
+  const [air, aircraft] = useSaved<boolean>("relief.air", true, (v) => typeof v === "boolean"),
+    [seen, spot] = useState<Seen>({ total: 0, visible: 0 }),
+    planes = useRef<Planes | null>(null);
   const night = hour === "night",
     globe = base === "globe";
   const [sight, see] = useState(false),
@@ -308,7 +312,6 @@ function Scene() {
     [level, band] = useState(0),
     [compare, past] = useState(false),
     [paths, toggle] = useState(false),
-    [air, aircraft] = useState(false),
     [relief, showDem] = useState(true),
     [showRay, ray] = useState(false);
   const [agl, height] = useState<number | null>(null),
@@ -870,17 +873,6 @@ function Scene() {
     if (!o) return dots;
     for (const [i, x] of (info.data ?? []).entries()) {
       if (x.loc) dots.push(point(flat(x.loc), color(i), sites[i]!.name, 6));
-      if (air && !info.error && !hide && offset === 0 && !globe)
-        for (const p of x.live)
-          if (!level || (p.ft != null && p.ft >= lower! && p.ft < upper!))
-            dots.push(
-              point(
-                [p.lon, p.lat],
-                altitudeColor(p.ft),
-                sites[i]!.name + " · " + n(p.ft) + " ft · " + p.type,
-                5,
-              ),
-            );
     }
     if (profile && showRay && km > 10) {
       for (const v of visibility)
@@ -944,6 +936,54 @@ function Scene() {
     m.setPaintProperty("density", "heatmap-opacity", opacity);
     m.setPaintProperty("cols", "fill-extrusion-opacity", opacity);
   }, [scenes, opacity, loaded, profile, showRay, o]);
+  const describe = (p: (typeof live)[number]) =>
+    sites[p.site]?.name +
+    " · " +
+    (p.type === "ground"
+      ? t("aircraft on the ground", "طائرة على الأرض", "avion au sol")
+      : p.ft == null
+        ? t("aircraft, altitude unknown", "طائرة، الارتفاع غير معروف", "avion, altitude inconnue")
+        : n(p.ft) + " ft") +
+    (p.heading == null ? "" : " · " + t("heading", "الاتجاه", "cap") + " " + n(p.heading) + "°");
+  const describeRef = useRef(describe);
+  describeRef.current = describe;
+  useEffect(() => {
+    if (!m || globe) return;
+    const layer = addPlanes(m, spot);
+    planes.current = layer;
+    // Runs after the map's own click, so an aircraft wins over the ground behind it.
+    const choose = (e: { point: { x: number; y: number } }) => {
+      const a = layer.at(e.point.x, e.point.y);
+      if (a) pick({ lat: a.lat, lon: a.lon, label: describeRef.current(a) });
+    };
+    m.on("click", choose);
+    return () => {
+      planes.current = null;
+      m.off("click", choose);
+      layer.remove();
+    };
+  }, [m, globe]);
+  useEffect(() => {
+    planes.current?.set(live);
+  }, [m, globe, live]);
+  useEffect(() => {
+    planes.current?.scale(three ? (relief ? vertical : 1) : 0);
+  }, [m, globe, three, relief, vertical]);
+  const showAll = () => {
+    if (!o) return;
+    tilt(true);
+    pitch(50);
+    pick(null);
+    planes.current?.fit(flat(o), bearing);
+  };
+  const backHome = () => {
+    const q = presets[base];
+    if (!o) return;
+    tilt(q.pitch > 0);
+    if (q.pitch) pitch(q.pitch);
+    rotate(q.bearing);
+    m?.jumpTo({ center: flat(o), zoom: q.zoom, pitch: q.pitch, bearing: q.bearing });
+  };
   const volumes = useMemo(() => [...scenes.cols, ...scenes.areas], [scenes]);
   useEffect(() => {
     if (!m?.getLayer("shells") || !o) return;
@@ -1083,7 +1123,6 @@ function Scene() {
     mode(s === "coverage" ? 0 : 7);
     toggle(airspace);
     connect(airspace);
-    aircraft(airspace);
     ray(false);
     zone(false);
     pick(null);
@@ -1349,7 +1388,7 @@ function Scene() {
               contour,
               curve,
             )}
-            {control(online ? t("Relief shading", "تظليل التضاريس", "Ombrage du relief") : t("Shadows", "الظلال", "Ombres"), shadows, shade)}
+            {control(online ? t("Relief and building shadows", "ظلال التضاريس والمباني", "Ombres du relief et des bâtiments") : t("Shadows", "الظلال", "Ombres"), shadows, shade)}
             {control(
               t("Radio paths", "مسارات الاتصال", "Liaisons"),
               links,
@@ -1404,8 +1443,7 @@ function Scene() {
                 )}
               </span>
             ))}
-          {online &&
-            !hide &&
+          {!hide &&
             offset === 0 &&
             control(t("Live aircraft", "طائرات حية", "Avions en direct"), air, aircraft)}
           {(online || readyDem) &&
@@ -1485,14 +1523,6 @@ function Scene() {
             </button>
           </div>
           <div className="inline wrap">
-            {!hide &&
-              !online &&
-              offset === 0 &&
-              control(
-                t("Live aircraft", "طائرات حية", "Avions en direct"),
-                air,
-                aircraft,
-              )}
             {!hide &&
               control(
                 t(
@@ -1583,6 +1613,7 @@ function Scene() {
           data-painted={local.painted ? "yes" : "no"}
           data-buildings={local.structures.length}
           data-air={live.length}
+          data-seen={seen.visible + "/" + seen.total}
           data-tracks={trajectories.length}
         >
           <div
@@ -1620,8 +1651,8 @@ function Scene() {
             <div className="sceneBadge" dir="auto">
               <b>{station.name}</b>
               <span>
-                {labels[sceneIds.indexOf(base)]} ·{" "}
-                {three ? n(vertical, 2) + "×" : "2D"} · Z{n(zoom, 1)}
+                <bdi>{labels[sceneIds.indexOf(base)]}</bdi> ·{" "}
+                <bdi>{three ? n(vertical, 2) + "×" : "2D"}</bdi> · <bdi>Z{n(zoom, 1)}</bdi>
               </span>
             </div>
           )}
@@ -1683,7 +1714,7 @@ function Scene() {
               {away && (
                 <>
                   <span>
-                    {dist(away.km, 3)} · {n(away.bearing, 1)}°
+                    <bdi>{dist(away.km, 3)}</bdi> · <bdi>{n(away.bearing, 1)}°</bdi>
                   </span>
                   <span hidden={!reading}>
                     DSM {n(reading?.h)} m · ∠ {n(reading?.angle, 2)}°
@@ -1726,6 +1757,40 @@ function Scene() {
             </div>
           )}
         </div>
+        {air && !hide && !offset && !globe && loaded && (
+          <div className="airBar" role="status">
+            <b>
+              {info.error
+                ? t("Live aircraft are unavailable right now", "الطائرات الحية غير متاحة الآن", "Avions en direct indisponibles")
+                : !info.data || !polling
+                  ? t("Looking for aircraft…", "جارٍ جلب الطائرات…", "Recherche d’avions…")
+                  : t(
+                      `${n(seen.total)} aircraft detected, ${n(seen.visible)} in this view`,
+                      `الطائرات المرصودة: ${n(seen.total)}، منها في هذا المشهد: ${n(seen.visible)}`,
+                      `Avions détectés : ${n(seen.total)}, dont ${n(seen.visible)} dans cette vue`,
+                    )}
+            </b>
+            <button data-tool="all-air" disabled={!seen.total} onClick={showAll}>
+              {t("Show all aircraft", "عرض كل الطائرات", "Voir tous les avions")}
+            </button>
+            <button data-tool="home" onClick={backHome}>
+              {t("Back to station", "العودة إلى المحطة", "Retour à la station")}
+            </button>
+            <span className="airKey">
+              <bdi dir="ltr">
+                {scaleColors.map((c, i) => (
+                  <i key={c} style={{ borderColor: c }}>
+                    {i * 8}k{i === 5 ? "+" : ""}
+                  </i>
+                ))}{" "}
+                ft
+              </bdi>
+              <i style={{ borderColor: altitudeColor(null) }}>{t("altitude unknown", "ارتفاع غير معروف", "altitude inconnue")}</i>
+              <i style={{ borderColor: "#6f5b4b" }}>{t("on the ground", "على الأرض", "au sol")}</i>
+              <span>{t("Round dot: direction not known yet", "نقطة دائرية: الاتجاه غير معروف بعد", "Point rond : cap encore inconnu")}</span>
+            </span>
+          </div>
+        )}
         <div className="atlasFoot">
           {imagery && site?.atlas?.imagery && (
             <span dir="ltr">
@@ -1756,13 +1821,13 @@ function Scene() {
             <span>
               CesiumJS ·{" "}
               {n(
-                live.filter((x) => x.ft != null && x.type !== "ground").length,
+                unique(live).length,
               )}{" "}
               {t("aircraft", "طائرة", "avions")} · {n(trajectories.length)}{" "}
               {t("segments", "مقطعًا", "segments")}
             </span>
           )}
-          {paths && base !== "coverage" && (
+          {(globe ? paths || air : paths && !air && base !== "coverage") && (
             <span dir="ltr">
               {scaleColors.map((c, i) => (
                 <span

@@ -28,6 +28,7 @@ import {
   buildingHeight,
   describeBuilding,
   detail,
+  glareOf,
   imagery,
   latestRelease,
   lighting,
@@ -119,6 +120,7 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
       fadeDuration: 120,
       pixelRatio: Math.min(window.devicePixelRatio || 1, q.ratio),
       maxTileCacheSize: q.cache,
+      maxTileCacheZoomLevels: 2,
       refreshExpiredTiles: false,
       canvasContextAttributes: { antialias: q.smooth, powerPreference: "low-power" },
       style: {
@@ -329,6 +331,24 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
   map.addControl(new ScaleControl({ maxWidth: 110 }), "bottom-left");
   map.addControl(new AttributionControl({ compact: true }), "bottom-right");
 
+  // Open imagery of bright desert is nearly white. How bright it is here decides how much to tone it down.
+  let glare = 0;
+  const measureGlare = async () => {
+    const [lon, lat] = o.camera.center,
+      n = 2 ** 13,
+      x = Math.floor(((lon + 180) / 360) * n),
+      y = Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n);
+    const url = imagery("open", "").tiles[0]!.replace("{z}", "13").replace("{x}", String(x)).replace("{y}", String(y));
+    const r = await fetch(url, { signal, referrerPolicy: "no-referrer" }).catch(() => null);
+    if (!r?.ok) return;
+    const picture = await createImageBitmap(await r.blob()).catch(() => null),
+      g = Object.assign(document.createElement("canvas"), { width: 16, height: 16 }).getContext("2d");
+    if (!picture || !g || signal.aborted) return;
+    g.drawImage(picture, 0, 0, 16, 16);
+    picture.close();
+    glare = glareOf(g.getImageData(0, 0, 16, 16).data);
+    if (glare) paint();
+  };
   let shown = look.photo ? look.photo + look.key : "";
   const show = (id: string, on: boolean) => {
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
@@ -337,7 +357,9 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
     const l = lighting[look.hour],
       photo = look.photo,
       sharp = photo === "detail",
-      day = look.hour !== "night";
+      day = look.hour !== "night",
+      // Letting some of the sand-coloured ground through gives white desert its colour back.
+      solid = 1 - 0.35 * glare;
     if (photo && shown !== photo + look.key) {
       // Replaced whole: new tiles alone would keep the old zoom limit and credit, and stay blurred close up.
       shown = photo + look.key;
@@ -349,12 +371,12 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
     map.setSky(l.sky as never);
     map.setLight({ ...l.light, position: [1.4, look.sun, 90 - look.elevation] } as never);
     show("photo", !!photo);
-    map.setPaintProperty("photo", "raster-brightness-max", l.brightness);
+    map.setPaintProperty("photo", "raster-brightness-max", l.brightness * (sharp ? 1 : 1 - 0.2 * glare));
     map.setPaintProperty("photo", "raster-saturation", l.saturation + (sharp ? 0 : 0.12));
-    map.setPaintProperty("photo", "raster-contrast", sharp ? 0 : 0.1);
+    map.setPaintProperty("photo", "raster-contrast", sharp ? 0 : 0.1 * (1 - glare));
     map.setPaintProperty("photo", "raster-brightness-min", sharp && look.hour === "day" ? 0.07 : 0);
     // 10 m imagery turns to blur close up. Where the ground is also drawn, the drawing takes over.
-    map.setPaintProperty("photo", "raster-opacity", sharp || !look.roads ? 1 : ["interpolate", ["linear"], ["zoom"], 13, 1, 15.5, 0.45]);
+    map.setPaintProperty("photo", "raster-opacity", sharp ? 1 : !look.roads ? solid : ["interpolate", ["linear"], ["zoom"], 13, solid, 15.5, 0.45]);
     map.setPaintProperty("earth", "background-color", photo ? l.earth : day ? "#efe9db" : "#243440");
     show("tint", look.tint);
     map.setPaintProperty("tint", "color-relief-opacity", day ? 0.9 : 0.35);
@@ -418,6 +440,14 @@ export async function createScene(el: HTMLDivElement, o: SceneOptions, signal: A
     overlayLayers(map, over);
     paint();
     map.on("zoomend", walls);
+    // With relief on, the library paints every ground tile on a 2048 pixel picture, about 22 MB each.
+    // Half that already gives a picture pixel per screen pixel, except on the two sharpest levels.
+    if (q.ratio <= 1)
+      map.on("terrain", () => {
+        const drape = (map as unknown as { painter?: { renderToTexture?: { rttSize?: number } | null } }).painter?.renderToTexture;
+        if (drape?.rttSize === 2048) drape.rttSize = 1024;
+      });
+    if (o.look.photo) void measureGlare();
   } catch (e) {
     map.remove();
     removeProtocol("pmtiles");

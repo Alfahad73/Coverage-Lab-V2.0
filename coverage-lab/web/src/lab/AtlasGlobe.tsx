@@ -11,6 +11,7 @@ import {
   type Quality,
   pointOf,
 } from "./atlasModel.ts";
+import { planeColor } from "./planes.ts";
 import type { LatLon } from "../../../src/collector/geo.ts";
 import type { Feature } from "geojson";
 import { imagery } from "./reliefModel.ts";
@@ -421,23 +422,36 @@ export default function AtlasGlobe(p: Props) {
     const { C, v } = ready,
       ds = new C.CustomDataSource("aircraft");
     void v.dataSources.add(ds);
+    const drawn = new Set<string>();
     for (const a of p.live) {
-      if (a.ft === null || a.type === "ground") continue;
-      const top = C.Cartesian3.fromDegrees(a.lon, a.lat, a.ft * 0.3048);
-      ds.entities.add({
+      const flying = a.ft !== null && a.type !== "ground",
+        low = p.terrain ? (sample(p.terrain, a.lon, a.lat) ?? 0) : 0,
+        top = C.Cartesian3.fromDegrees(a.lon, a.lat, flying ? a.ft! * 0.3048 : low),
+        col = C.Color.fromCssColorString(planeColor(a));
+      if (!drawn.has(a.key)) ds.entities.add({
         position: top,
-        billboard: { image: plane, width: 23, height: 23 },
+        ...(a.heading === null
+          ? { point: { pixelSize: 10, color: col, outlineColor: C.Color.BLACK, outlineWidth: 1 } }
+          : {
+              billboard: {
+                image: plane, width: 26, height: 26, color: col,
+                // Turned about north, not about the screen.
+                rotation: (-a.heading * Math.PI) / 180,
+                alignedAxis: C.Cartesian3.UNIT_Z,
+              },
+            }),
         label: {
-          text: Math.round(a.ft / 100) * 100 + " ft · " + a.type,
+          text: flying ? Math.round(a.ft! / 100) * 100 + " ft · " + a.type : a.type === "ground" ? "ground" : "altitude ?",
           showBackground: true,
           font: "12px sans-serif",
           pixelOffset: new C.Cartesian2(0, -20),
           distanceDisplayCondition: new C.DistanceDisplayCondition(1, 340000),
         },
       });
+      drawn.add(a.key);
       const site = p.sites.find((x) => x.slot === a.site);
-      if (!site || !p.links) continue;
-      const low = C.Cartesian3.fromDegrees(
+      if (!site || !p.links || !flying) continue;
+      const mast = C.Cartesian3.fromDegrees(
         site.loc.lon,
         site.loc.lat,
         site.h +
@@ -447,7 +461,7 @@ export default function AtlasGlobe(p: Props) {
       );
       ds.entities.add({
         polyline: {
-          positions: [low, top],
+          positions: [mast, top],
           arcType: C.ArcType.NONE,
           width: 1.7,
           material: new C.PolylineDashMaterialProperty({

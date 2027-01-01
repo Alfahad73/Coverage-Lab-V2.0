@@ -52,6 +52,13 @@ export function imagery(kind: Imagery, key: string) {
   };
 }
 
+/** How overexposed a picture is, from 0 (normal) to 1 (nearly all white). Takes RGBA bytes. */
+export function glareOf(rgba: ArrayLike<number>): number {
+  let sum = 0;
+  for (let i = 0; i < rgba.length; i += 4) sum += 0.3 * rgba[i]! + 0.59 * rgba[i + 1]! + 0.11 * rgba[i + 2]!;
+  return Math.max(0, Math.min(1, (sum / (rgba.length / 4) - 170) / 60));
+}
+
 export const FLOOR_M = 3.2;
 /** Typical heights, used only where the map data records neither a height nor floors. */
 const typical: [string[], number][] = [

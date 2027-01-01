@@ -1,4 +1,5 @@
 // Local field measurements and read-only access to the optional site DEM.
+import { createHmac, randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { existsSync, readFileSync, createReadStream, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -267,7 +268,28 @@ export type Grid = {
   res: number;
   offset: number;
 };
-function fieldInfo(f: Feed, show: boolean) {
+type Fix = { t: number; lat: number; lon: number };
+/**
+ * Direction of travel in degrees from recent positions, oldest first. Null when the aircraft has not
+ * moved far enough in the last minute for the direction to mean anything.
+ */
+export function headingOf(fixes: Fix[]): number | null {
+  const last = fixes.at(-1);
+  if (!last) return null;
+  for (let i = fixes.length - 2; i >= 0; i--) {
+    const a = fixes[i]!;
+    if (last.t - a.t > 60) break;
+    const { km, bearing } = distanceBearing(a, last);
+    if (km >= 0.2) return Math.round(bearing) % 360;
+  }
+  return null;
+}
+// Lets the map count an aircraft heard by two stations once. It changes with every start and
+// cannot be turned back into the aircraft's address.
+const salt = randomBytes(16);
+const alias = (addr: number) => createHmac("sha256", salt).update(String(addr)).digest("base64url").slice(0, 10);
+
+export function fieldInfo(f: Feed, show: boolean) {
   const prefs = f.tracks.prefs;
   // Some receivers publish a position rounded to about 1 km. An exact one typed by the user wins then.
   const typed = manual(prefs), published = f.receiverPosition;
@@ -292,7 +314,7 @@ function fieldInfo(f: Feed, show: boolean) {
   const types = { baro: 0, geom: 0, ground: 0, unknown: 0 };
   const live = new Map<
     number,
-    { lat: number; lon: number; ft: number | null; type: string }
+    { key: string; lat: number; lon: number; ft: number | null; type: string; heading: number | null }
   >();
   const now = Date.now() / 1000;
   for (const frame of f.tracks.near.slice(-15)) {
@@ -300,11 +322,29 @@ function fieldInfo(f: Feed, show: boolean) {
       types[p[10] ?? "unknown"]++;
       if (show && now - p[1] <= 10 && p[6] !== null && p[7] !== null)
         live.set(p[0], {
+          key: "",
           lat: p[6],
           lon: p[7],
           ft: p[4],
           type: p[10] ?? "unknown",
+          heading: null,
         });
+    }
+  }
+  if (live.size) {
+    const fixes = new Map<number, Fix[]>();
+    for (const frame of f.tracks.near) {
+      if (frame.t < now - 75) continue;
+      for (const p of frame.points) {
+        if (!live.has(p[0]) || p[6] === null || p[7] === null) continue;
+        const list = fixes.get(p[0]) ?? [];
+        if (list.at(-1)?.t !== p[1]) list.push({ t: p[1], lat: p[6], lon: p[7] });
+        fixes.set(p[0], list);
+      }
+    }
+    for (const [addr, a] of live) {
+      a.key = alias(addr);
+      a.heading = headingOf(fixes.get(addr) ?? []);
     }
   }
   return {
