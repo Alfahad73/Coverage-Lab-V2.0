@@ -1,0 +1,31 @@
+.ownerGate {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 60% 30%,#174358,#0d2031 72%);
+  font: 500 15px/1.5 InterLocal, Vazir, "Segoe UI", sans-serif;
+  color: #f3faff;
+}
+.ownerGate form {
+  width: min(26rem, 92vw);
+  padding: clamp(20px, 5vw, 36px);
+  background: var(--surface,#fff);
+  color: var(--ink,#163047);
+  border-radius: 16px;
+  box-sizing: border-box;
+}
+.ownerGate form>div,.ownerGate span {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ownerGate form>div {justify-content:space-between;font-weight:700}
+.ownerGate h1 {font-size:26px;margin:32px 0 20px}
+.ownerGate p {color:var(--red,#b63b31)}
+.ownerGate input,.ownerGate select,.ownerGate button {
+  border: 1px solid var(--line,#cedbe5);
+  border-radius: 8px;
+  padding: 8px;
+  font: inherit;
+  background:var(--surface,#fff);
+  color:inherit;
+  box-sizing:border-box;
+}
+.ownerGate input,.ownerGate button {width:100%;display:block;margin-top:8px;padding:12px}
+.ownerGate button {background:#00746b;color:white;border:none;margin-top:20px;cursor:pointer}

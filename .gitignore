@@ -1,0 +1,26 @@
+# Private station data and local settings: never commit
+data/
+.secrets/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.bin
+*.geojson.gz
+
+# Local working folders and generated files
+/backups/
+/release/
+/tmp/
+/output/*
+!/output/sector-report/
+node_modules/
+dist/
+__pycache__/
+.DS_Store

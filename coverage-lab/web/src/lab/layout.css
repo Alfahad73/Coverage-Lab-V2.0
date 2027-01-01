@@ -1,0 +1,662 @@
+.controls {
+  padding: 15px 20px;
+}
+.rangeSlider {
+  display: flex;
+  margin-top: 10px;
+  gap: 10px;
+}
+.rangeSlider input {
+  flex: 1;
+  min-width: 30px;
+}
+.histogram {
+  height: 100px;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  background: var(--light);
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 5px 0 9px;
+}
+.histogram span {
+  flex: 1;
+  min-width: 0;
+  background: var(--accent);
+}
+.histogram span.missing {
+  background: repeating-linear-gradient(45deg, transparent, transparent 4px, var(--line) 4px, var(--line) 5px);
+}
+.histogram + .spread {
+  margin-bottom: 12px;
+}
+.floor {
+  background: radial-gradient(#18384b, #0d2134);
+  border-radius: 12px;
+  margin: 14px auto;
+  color: white;
+}
+.floor svg {
+  width: 100%;
+  height: min(58vh, 545px);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.heat {
+  margin: 10px auto;
+  width: 100%;
+}
+.heat text {
+  fill: var(--sub);
+  font-size: 13px;
+  font-family: InterLocal, sans-serif;
+}
+.recommend {
+  background: linear-gradient(115deg, #123448, #10504d);
+  color: #fff;
+  border-color: #15445a;
+}
+.recommend h3 {
+  color: #88f3d8;
+  margin-bottom: 10px;
+}
+.recommend p {
+  color: #dbebe9;
+  max-width: 60ch;
+  line-height: 1.75;
+}
+.recommend .inline {
+  margin-top: 16px;
+  gap: 18px;
+  font-size: 13px;
+}
+.recommend .panelHead svg {
+  color: #80f5d6;
+}
+.comparisonDates {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 16px;
+}
+.comparisonDates div {
+  display: grid;
+  gap: 7px;
+  color: var(--sub);
+  background: var(--light);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+}
+.comparisonDates bdi {
+  font-size: 15px;
+  color: var(--ink);
+  font-weight: 620;
+}
+.grow {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.diffRow {
+  display: grid;
+  grid-template-columns: 1.3fr 2fr 55px 36px;
+  gap: 9px;
+  align-items: center;
+  text-align: start;
+  width: 100%;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+  padding: 9px 6px;
+  font-size: 13px;
+}
+.diffRow[aria-pressed="true"],
+.diffRow:hover {
+  background: var(--tint);
+  border-radius: 6px;
+}
+.diffRow bdi,
+.diffRow small {
+  text-align: end;
+}
+.delta {
+  height: 13px;
+  position: relative;
+  background: var(--light);
+  border-radius: 3px;
+}
+.delta:before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--sub);
+}
+.delta i {
+  position: absolute;
+  height: 100%;
+  border-radius: 2px;
+  top: 0;
+}
+.notice,
+.banner {
+  display: flex;
+  background: var(--warning);
+  padding: 12px 16px;
+  color: var(--ink);
+  border-radius: 10px;
+  line-height: 1.65;
+  text-align: start;
+  flex-wrap: wrap;
+}
+.banner svg {
+  color: var(--amber);
+  height: 19px;
+  width: 19px;
+}
+.notice {
+  font-size: 13px;
+}
+.kv + .notice {
+  margin-top: 10px;
+}
+.event {
+  display: flex;
+  gap: 13px;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.event > div:first-of-type {
+  flex: 1 1 190px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.event svg {
+  width: 18px;
+}
+.event small {
+  display: block;
+  color: var(--sub);
+  margin-top: 4px;
+}
+.event p,
+.event details {
+  margin-top: 7px;
+  font-size: 13px;
+  color: var(--sub);
+  white-space: pre-wrap;
+}
+.event details summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.explain {
+  padding-inline-start: 19px;
+  margin: 0;
+}
+.explain li {
+  margin-top: 8px;
+}
+.explain li::marker {
+  color: var(--accent);
+}
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.reportTitle .sub {
+  margin-top: 5px;
+}
+.report .metricNum bdi {
+  font-size: clamp(18px, 1.9vw, 28px);
+}
+.report .metric {
+  overflow-wrap: anywhere;
+}
+.form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.form label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--sub);
+}
+.form label :is(input, select, textarea) {
+  color: var(--ink);
+}
+.full {
+  grid-column: 1/-1;
+}
+@media (min-width: 1500px) {
+  :root {
+    --side: 245px;
+    --gap: 22px;
+  }
+  .panel:not(.metric, .plotPanel) {
+    padding: 25px;
+  }
+  .metric {
+    padding: 20px 23px;
+  }
+  .directionRows button {
+    font-size: 14px;
+  }
+  .dirHead,
+  .directionRows button {
+    grid-template-columns: 60px 1fr 92px 90px;
+  }
+  .dirTrack {
+    height: 8px;
+  }
+}
+@media (max-width: 1240px) {
+  :root {
+    --side: 202px;
+    --gap: 14px;
+  }
+  .logo {
+    padding: 0 15px;
+    font-size: 17px;
+  }
+  .panel:not(.plotPanel) {
+    padding: 16px;
+  }
+  .dashboard {
+    grid-template-columns: minmax(0, 1.52fr) minmax(325px, 1fr);
+  }
+  .metricNum bdi {
+    font-size: 25px;
+  }
+  .plotPanel .panelHead {
+    gap: 9px;
+  }
+  .metric > div {
+    gap: 7px;
+  }
+  .directionRows {
+    grid-template-rows: repeat(8, minmax(36px, 1fr));
+  }
+  .directionRows button {
+    min-height: 36px;
+  }
+  .metric > small {
+    font-size: 11.5px;
+  }
+}
+@media (max-width: 1080px) {
+  .studio {
+    display: block;
+  }
+  .mobile {
+    display: inline-flex;
+  }
+  .logo .mobile {
+    margin-inline-start: auto;
+    color: #b7cadb;
+  }
+  .logo .mobile:hover {
+    background: #1a3548;
+  }
+  aside {
+    position: fixed;
+    width: 242px;
+    inset-inline-start: 0;
+    display: none;
+    top: 0;
+    max-width: 90vw;
+  }
+  .studio.open aside {
+    display: flex;
+  }
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #07162699;
+    z-index: 4;
+  }
+  .topbar {
+    height: 61px;
+    gap: 12px;
+  }
+  main {
+    padding-top: 20px;
+  }
+}
+@media (max-width: 890px) {
+  .dashboard,
+  .bottomGrid,
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .polar {
+    height: min(485px, 74vw);
+  }
+  .clock span {
+    display: none;
+  }
+  .dirHead,
+  .directionRows button {
+    grid-template-columns: 56px 1fr 86px 72px;
+  }
+  .report .split {
+    grid-template-columns: 1fr;
+  }
+  .panel:not(.metric, .plotPanel) {
+    padding: 18px;
+  }
+  .topbar .stationSwitch {
+    max-width: 36%;
+  }
+  .topbar .state {
+    font-size: 11px;
+  }
+}
+@media (max-width: 650px) {
+  :root {
+    --gutter: 13px;
+    --gap: 13px;
+  }
+  .topbar {
+    padding-inline: 10px;
+    gap: 7px;
+  }
+  .tools {
+    gap: 3px;
+  }
+  .icon {
+    width: 32px;
+    height: 34px;
+  }
+  .tools .theme {
+    display: none;
+  }
+  .language {
+    margin: 0;
+  }
+  .language select {
+    padding: 4px 17px 4px 0;
+    font-size: 12px;
+    max-width: 87px;
+    min-width: 0;
+  }
+  .language > svg:first-child {
+    display: none;
+  }
+  [dir="rtl"] .language select {
+    padding: 4px 0 4px 17px;
+  }
+  .stationSwitch select {
+    font-size: 13px;
+    padding-inline: 21px 17px;
+  }
+  .stationSwitch > svg:first-child {
+    width: 15px;
+  }
+  .topbar .stationSwitch {
+    max-width: 39%;
+    min-width: 0;
+  }
+  .topbar button.state {
+    font-size: 0;
+    gap: 0;
+    padding: 7px;
+  }
+  .clock {
+    font-size: 11px;
+    gap: 5px;
+  }
+  h1 {
+    font-size: 23px;
+  }
+  h2 {
+    font-size: 16px;
+  }
+  .pageTitle {
+    gap: 6px;
+  }
+  .panel:not(.metric, .plotPanel) {
+    padding: 15px;
+  }
+  .metrics {
+    gap: 10px;
+  }
+  .panel {
+    border-radius: 13px;
+  }
+  .metric {
+    padding: 12px;
+    gap: 5px;
+  }
+  .metric > div {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .metricIcon {
+    height: 27px;
+    width: 27px;
+    border-radius: 7px;
+  }
+  .metricIcon svg {
+    width: 15px;
+    height: 15px;
+  }
+  .metricNum bdi {
+    font-size: 23px;
+  }
+  .metricNum bdi small {
+    font-size: 12px;
+  }
+  .metricNum {
+    min-height: 32px;
+  }
+  .metric .trend {
+    max-width: 33%;
+  }
+  .metric > small,
+  .metric .link {
+    font-size: 11.5px;
+  }
+  .summaryBar {
+    font-size: 12px;
+    gap: 7px;
+  }
+  .seg button {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  .summaryBar > div:first-child {
+    flex-wrap: wrap;
+  }
+  .plotPanel .panelHead {
+    padding: 13px;
+  }
+  .plotPanel .panelHead .inline {
+    width: 100%;
+  }
+  .plotPanel select {
+    flex: 1;
+    min-width: 0;
+    max-width: 47%;
+  }
+  .polar {
+    height: 79vw;
+  }
+  .radarLegend {
+    gap: 9px;
+    font-size: 10.5px;
+  }
+  .gradient {
+    width: 46px;
+  }
+  .radarLegend span {
+    gap: 5px;
+  }
+  .dirHead,
+  .directionRows button {
+    grid-template-columns: 47px 1fr 65px 57px;
+    gap: 6px;
+  }
+  .directionRows button {
+    min-height: 42px;
+  }
+  .comparisonDates,
+  .form {
+    grid-template-columns: 1fr;
+  }
+  .comparisonDates div {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .panelHead {
+    margin-bottom: 12px;
+  }
+  .panelHead .inline {
+    max-width: 100%;
+  }
+  .floor svg {
+    height: 95vw;
+  }
+  .rangeSlider {
+    gap: 4px;
+  }
+  .diffRow {
+    font-size: 12px;
+    grid-template-columns: 1.6fr 1fr 46px 29px;
+  }
+  [dir="rtl"]
+    :is(.metric > div, .seg button, .metric .link, .link, .metric > small, .dirHead, .stationSwitch select, .plotPanel select) {
+    font-size: 13px;
+  }
+  .report .metricNum bdi {
+    white-space: normal;
+    font-size: 20px;
+  }
+  .tableWrap {
+    font-size: 12px;
+  }
+  .reportTitle h2 {
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 415px) {
+  .metric .trend {
+    display: none;
+  }
+  .topbar .stationSwitch {
+    max-width: 44%;
+  }
+  .stationSwitch select {
+    padding-inline-start: 0;
+  }
+  .stationSwitch > svg:first-child {
+    display: none;
+  }
+  .summaryBar > div:first-child svg {
+    display: none;
+  }
+  .summaryBar .seg button {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+  .language select {
+    width: 73px;
+    padding-inline: 2px 14px;
+  }
+  .topbar {
+    gap: 3px;
+  }
+  .dirHead {
+    font-size: 11px;
+  }
+  .radarLegend {
+    padding: 10px 6px 15px;
+  }
+  .clock {
+    font-size: 11px;
+  }
+  .metric > small {
+    font-size: 11px;
+  }
+  .metric > div {
+    font-size: 11.5px;
+  }
+  .metric {
+    padding: 11px;
+  }
+  .metricIcon {
+    width: 23px;
+    height: 23px;
+  }
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  :root,
+  :root[data-theme="dark"] {
+    --bg: white;
+    --surface: white;
+    --line: #d0dbe4;
+    --light: #f1f5f7;
+    --ink: #142b42;
+    --sub: #485f73;
+    --accent: #007e76;
+    --gap: 12px;
+    color-scheme: light;
+  }
+  .studio {
+    display: block;
+  }
+  aside,
+  .topbar,
+  footer,
+  .noPrint,
+  .banner,
+  .pageTitle,
+  .scrim {
+    display: none !important;
+  }
+  main {
+    padding: 0;
+  }
+  .report .split {
+    grid-template-columns: 1fr 1fr;
+  }
+  .report .metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .report .kv {
+    padding: 9px 0;
+  }
+  .panel {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  .report .metricNum bdi {
+    font-size: 22px;
+  }
+  .report .directionRows button {
+    grid-template-columns: 46px 1fr 64px 54px;
+    min-height: 34px;
+  }
+  .report .panel:not(.plotPanel) {
+    padding: 14px;
+  }
+}

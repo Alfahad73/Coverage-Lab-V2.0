@@ -1,0 +1,177 @@
+.fieldTiles {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  margin: 12px 0;
+  font-size: 12px;
+}
+.fieldTiles > div {
+  border: 1px solid #8ca3b944;
+  background: #7197b00e;
+  border-radius: 9px;
+  padding: 13px;
+}
+.fieldTiles bdi {
+  display: block;
+  font-weight: 680;
+  font-size: 15px;
+  margin-top: 6px;
+}
+.scrollField {
+  overflow: auto;
+}
+.scrollField table {
+  width: 100%;
+  white-space: nowrap;
+}
+.scrollField th,
+.scrollField td {
+  padding: 10px;
+  text-align: start;
+  border-bottom: 1px solid #819db433;
+}
+.trendField {
+  width: 100%;
+  height: 85px;
+}
+.fieldScene {
+  height: clamp(420px, 63vh, 780px);
+  border-radius: 13px;
+  position: relative;
+  overflow: hidden;
+  background: #0d243b;
+  min-width: 0;
+  direction: ltr;
+}
+.fieldScene .sceneMap {
+  position: absolute;
+  inset: 0;
+}
+.fieldScene .sitePin {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  border: 1px solid #fff8;
+  color: white;
+  background: #0b1d31f2;
+  padding: 6px 9px;
+  border-radius: 7px;
+  font:
+    600 12px "Segoe UI",
+    sans-serif;
+  box-shadow: 0 4px 10px #0004;
+}
+.sitePin i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.fieldScene .maplibregl-ctrl button {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.fieldScene .maplibregl-ctrl-attrib {
+  font-size: 10px;
+  color: #102539;
+}
+.fieldScene .maplibregl-ctrl-attrib a {
+  color: #173b50;
+}
+.fieldScene .maplibregl-canvas {
+  display: block;
+}
+.atlasUi label {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.atlasUi input[type="number"] {
+  width: 86px;
+}
+.atlasUi input[type="range"] {
+  width: 98px;
+  accent-color: #048d81;
+}
+.atlasUi select {
+  max-width: 100%;
+}
+.atlasUi .inline {
+  margin-block: 8px;
+}
+.atlasUi .figure svg {
+  max-height: 300px;
+}
+.atlasKey {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  align-items: center;
+}
+.atlasKey i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  vertical-align: middle;
+  margin-inline-end: 5px;
+  border-radius: 50%;
+}
+.atlasUi input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: #008378;
+}
+.fieldScene:fullscreen {
+  height: 100vh;
+}
+.fieldScene .maplibregl-popup-content {
+  background: #10253d;
+  color: #f4fbff;
+  padding: 12px;
+  border-radius: 6px;
+}
+.fieldScene .maplibregl-popup-tip {
+  display: none;
+}
+.atlasUi .profileSvg {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  background: #0f2439;
+  border-radius: 10px;
+  margin: 12px 0;
+}
+.atlasUi .panel {
+  min-width: 0;
+}
+.atlasUi .maplibregl-ctrl-attrib-button {
+  background-color: transparent;
+}
+.atlasUi .maplibregl-ctrl-attrib-inner a {
+  font-size: 11px;
+}
+.atlasUi .maplibregl-marker {
+  z-index: 1;
+}
+.atlasUi .maplibregl-ctrl-top-right {
+  z-index: 2;
+}
+.atlasUi .maplibregl-ctrl button {
+  display: block;
+}
+.atlasUi .maplibregl-ctrl button span {
+  display: block;
+}
+.atlasUi .maplibregl-ctrl-group {
+  background: white;
+}
+.atlasUi .maplibregl-ctrl-group button {
+  background-color: white;
+}
+.atlasUi .maplibregl-ctrl-group button:hover {
+  background-color: #ebf4f6;
+}

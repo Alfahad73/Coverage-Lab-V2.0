@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: coverage-lab/package-lock.json
+      - run: npm ci
+        working-directory: coverage-lab
+      - run: npm run typecheck
+        working-directory: coverage-lab
+      - run: npm run build
+        working-directory: coverage-lab
+      - run: npm test
+        working-directory: coverage-lab
+      - run: node --test tools/backup.test.mjs output/sector-report/test.mjs

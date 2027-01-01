@@ -1,0 +1,606 @@
+.fleetView,
+.pub,
+.published {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+.fleetView > button {
+  align-self: flex-start;
+}
+.studio aside {
+  scrollbar-width: thin;
+  scrollbar-color: #3c5264 transparent;
+}
+.studio aside nav a {
+  min-height: 36px;
+  padding: 7px 12px;
+  gap: 11px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.studio aside nav {
+  padding-top: 0;
+}
+.studio aside .navLabel {
+  margin: 14px 13px 5px;
+  font-size: 10px;
+}
+:lang(ar) .studio aside nav a {
+  font-size: 14px;
+}
+.studio .sideEnd {
+  padding-top: 12px;
+}
+.fleetKpis,
+.fleetSplit,
+.fleetForm,
+.specs,
+.checks,
+.matrix,
+.playRow {
+  display: grid;
+  min-width: 0;
+}
+.fleetKpis {
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: var(--gap);
+}
+.fleetKpis article {
+  min-width: 0;
+  padding: 19px 22px;
+}
+.fleetKpis article > div,
+.fleetTools,
+.shareBar,
+.privacy,
+.mapOptions label,
+.recordLine,
+.checks label,
+.pillFilter,
+.reportStamp,
+.scaleLegend,
+.filterBox label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fleetKpis article > div {
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 550;
+}
+.fleetKpis svg {
+  color: var(--accent);
+}
+.fleetKpis article:nth-child(2) svg {
+  color: var(--blue);
+}
+.fleetKpis article:nth-child(3) svg {
+  color: var(--violet);
+}
+.fleetKpis strong {
+  display: block;
+  font-size: 30px;
+  line-height: 1.35;
+  margin: 8px 0;
+  text-align: match-parent;
+  letter-spacing: -0.7px;
+  font-family: InterLocal, sans-serif;
+}
+.fleetKpis small,
+.stationTable small,
+.reportStamp,
+.fleetTools,
+.mapOptions label,
+.filterBox label,
+.fleetForm label,
+.specs > div,
+.checks label,
+.pillFilter,
+.privacy {
+  font-size: 13px;
+  color: var(--sub);
+}
+.fleetKpis article:first-child {
+  background: linear-gradient(125deg, #0c263a, #12505a);
+  color: white;
+  border-color: #1e5864;
+}
+.fleetKpis article:first-child :is(small, div) {
+  color: #c5e4e6;
+}
+.fleetKpis article:first-child svg {
+  color: #53e7c2;
+}
+.fleetTools,
+.recordLine,
+.reportStamp {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.fleetSplit {
+  grid-template-columns: minmax(0, 1.28fr) minmax(345px, 1fr);
+  gap: var(--gap);
+}
+.stationTable small {
+  display: block;
+  margin-top: 5px;
+}
+.picked {
+  background: var(--tint);
+}
+.spark {
+  width: 110px;
+  height: 31px;
+  display: flex;
+  align-items: center;
+}
+.spark svg {
+  width: 100%;
+  height: 100%;
+}
+.specs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.specs.compact {
+  grid-template-columns: repeat(auto-fit, minmax(min(156px, 100%), 1fr));
+}
+.specs > div {
+  border-bottom: 1px solid var(--line);
+  padding: 2px 0 10px;
+  overflow-wrap: anywhere;
+}
+.specs bdi,
+.specs b {
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.fleetForm {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin-top: 15px;
+}
+.fleetForm label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.fleetForm :is(select, textarea, input),
+.filterBox select,
+.filterBox input,
+.playRow select,
+.playRow input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 9px;
+  border-radius: 8px;
+}
+.fleetForm .full {
+  grid-column: 1/-1;
+}
+.endpoint {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.entryBody {
+  background: var(--light);
+  padding: 16px;
+  overflow-wrap: anywhere;
+  border-radius: 10px;
+}
+.entryBody img {
+  max-width: 100%;
+  max-height: 310px;
+  object-fit: contain;
+}
+.recordLine {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.checks {
+  grid-template-columns: repeat(auto-fill, minmax(min(208px, 100%), 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.checks label,
+.pillFilter {
+  padding: 9px;
+  background: var(--light);
+  border-radius: 8px;
+  color: var(--ink);
+}
+.fleetView input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+details {
+  min-width: 0;
+}
+summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 14px;
+  padding: 12px 0;
+  font-weight: 600;
+}
+.filterBox .inline,
+.mapOptions,
+.shareBar,
+.privacy,
+.scaleLegend {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.filterBox .inline + .inline {
+  margin-top: 14px;
+}
+.filterBox form.inline {
+  align-items: flex-end;
+}
+.filterBox select,
+.filterBox input {
+  width: auto;
+  font-size: 13px;
+  max-width: 100%;
+}
+.filterBox form label {
+  display: grid;
+  gap: 4px;
+}
+.filterBox input.smallNum {
+  width: 90px;
+}
+.filterBox summary {
+  padding-bottom: 0;
+}
+details[open] > summary {
+  padding-bottom: 12px;
+}
+.figure {
+  min-width: 0;
+}
+.figure:fullscreen,
+.figure:fullscreen .panel {
+  background: #112b40;
+  overflow: auto;
+}
+.figure:fullscreen .dataSvg {
+  max-height: 80vh;
+}
+.plotPanel .panelHead > .link,
+.plotPanel .panelHead .icon,
+.plotPanel .sub {
+  color: #b9dae6;
+}
+.dataSvg {
+  display: block;
+  width: 100%;
+  max-height: 510px;
+  background: #10273c;
+  font:
+    12px InterLocal,
+    sans-serif;
+  direction: ltr;
+}
+.dataSvg path {
+  transition: fill 0.2s;
+}
+.dataSvg path:hover {
+  stroke: #fff;
+}
+.scaleLegend {
+  justify-content: center;
+  color: #dbeefa;
+  font-size: 13px;
+  padding: 10px 8px 18px;
+}
+.scaleLegend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.scaleLegend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.mapOptions input[type="color"] {
+  padding: 0;
+  width: 22px;
+  height: 22px;
+}
+.mapOptions select {
+  max-width: 100%;
+}
+.mapOptions input[type="range"] {
+  width: 90px;
+}
+.vbars {
+  display: flex;
+  overflow-x: auto;
+  align-items: end;
+  gap: 6px;
+  min-height: 150px;
+  margin-top: 15px;
+  direction: ltr;
+}
+.vbars > div {
+  flex: 1;
+  min-width: 34px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.vbars small {
+  font-size: 11px;
+}
+.vbars i {
+  width: 80%;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(#23c1a6, #047c81);
+}
+.matrixScroll {
+  max-height: 460px;
+  overflow: auto;
+  margin-bottom: 16px;
+}
+.matrix {
+  grid-template-columns: 100px repeat(12, minmax(85px, 1fr));
+  gap: 4px;
+  font-size: 12px;
+}
+.matrix b,
+.matrix button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  padding: 9px 4px;
+  border-radius: 6px;
+  text-align: center;
+}
+.matrix b {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+.matrix > b:nth-child(-n + 13) {
+  top: 0;
+  z-index: 2;
+}
+.matrix button {
+  background: var(--light);
+  color: var(--sub);
+  flex-direction: column;
+  gap: 2px;
+  font-weight: bold;
+}
+.matrix button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.matrix .high {
+  background: var(--tint);
+  color: var(--accent);
+}
+.matrix .mid {
+  background: color-mix(in srgb, var(--blue) 15%, var(--surface));
+  color: var(--blue);
+}
+.matrix .low {
+  background: var(--warning);
+  color: var(--amber);
+}
+.playRow {
+  grid-template-columns: auto 1fr auto minmax(105px, 190px);
+  align-items: center;
+  gap: 10px;
+}
+.playLine {
+  position: relative;
+  height: 14px;
+  margin: 12px 0;
+  background: var(--light);
+}
+.playLine i,
+.playLine button,
+.playLine b {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+.playLine b {
+  width: 3px;
+  background: var(--red);
+}
+.playLine button {
+  width: 6px;
+  background: orange;
+  border-radius: 3px;
+  padding: 0;
+}
+.sharing[aria-pressed="true"],
+.privacy {
+  background: var(--tint);
+  color: var(--accent);
+}
+.privacy {
+  padding: 10px 15px;
+  border-radius: 10px;
+}
+.preview {
+  width: 100%;
+  height: 500px;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 14px;
+}
+.shareBar {
+  padding: 12px !important;
+}
+.reportStamp {
+  padding: 0 4px;
+}
+.pub h2 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1190px) {
+  .fleetKpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fleetForm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 890px) {
+  .fleetSplit {
+    grid-template-columns: 100%;
+  }
+  .studio aside nav a {
+    min-height: 40px;
+  }
+}
+@media (max-width: 650px) {
+  .fleetForm {
+    grid-template-columns: 100%;
+  }
+  .playRow {
+    grid-template-columns: auto 1fr auto;
+  }
+  .playRow input:last-child {
+    grid-column: 1/-1;
+  }
+  .fleetKpis article {
+    padding: 13px !important;
+  }
+  .fleetKpis article > div {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .fleetKpis small {
+    font-size: 11px;
+  }
+  .fleetKpis strong {
+    font-size: 24px;
+  }
+  .studio .topbar .stationSwitch {
+    max-width: 31%;
+  }
+  .studio .topbar .tools {
+    gap: 1px;
+  }
+  .mapOptions label,
+  .filterBox label {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .checks {
+    grid-template-columns: 100%;
+  }
+  .specs bdi {
+    font-size: 14px;
+  }
+  .fleetTools {
+    font-size: 12px;
+  }
+  .fleetKpis article > div svg {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 395px) {
+  .tools .theme {
+    display: none;
+  }
+  .studio .topbar .stationSwitch {
+    max-width: 29%;
+  }
+}
+@media print {
+  body:has(.pub) .fleetView > :not(.pub),
+  .noPrint,
+  .published button:not(.matrix button),
+  .published .mapOptions {
+    display: none !important;
+  }
+  .pub,
+  .published,
+  .fleetView {
+    display: block !important;
+  }
+  .published .panel {
+    margin: 14px 0;
+    break-inside: avoid;
+  }
+  .published table {
+    font-size: 9px;
+  }
+  .published .tableWrap {
+    overflow: visible;
+  }
+  .published .dataSvg {
+    max-height: 390px;
+    print-color-adjust: exact;
+  }
+  .published .matrixScroll {
+    overflow: visible;
+    max-height: none;
+  }
+  .published .matrix {
+    grid-template-columns: repeat(13, 1fr);
+  }
+  .published .matrix button,
+  .published .matrix b {
+    font-size: 8px;
+    padding: 3px 0;
+  }
+}
+@media print {
+  .published .fleetSplit {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 6px;
+  }
+  .published .panel {
+    padding: 10px !important;
+  }
+  .published .kv {
+    padding: 3px 0;
+    font-size: 10px;
+  }
+  .published td,
+  .published th {
+    font-size: 9px;
+    padding: 4px;
+  }
+  .published .panelHead {
+    font-size: 13px;
+  }
+  .published select {
+    display: none;
+  }
+  .published .specs {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .published .specs * {
+    font-size: 11px;
+  }
+  .published .dataSvg {
+    max-height: 260px;
+  }
+}

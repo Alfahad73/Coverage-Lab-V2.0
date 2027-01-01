@@ -1,0 +1,16 @@
+# Local data: never commit
+data/
+.secrets/
+*.pem
+*.key
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+.env
+.env.*
+!.env.example
+
+node_modules/
+dist/
+.DS_Store
