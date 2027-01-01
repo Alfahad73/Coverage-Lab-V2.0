@@ -4,6 +4,8 @@ name: Packages
 # A version tag also makes a draft release with the files attached; publishing it stays a manual step.
 on:
   workflow_dispatch:
+  pull_request:
+    paths: [.github/workflows/packages.yml, install.sh, run.sh, "*.cmd", control.mjs, tools/setup.mjs, tools/package.mjs, coverage-lab/package-lock.json, coverage-lab/Dockerfile, coverage-lab/compose*.yaml, coverage-lab/docker/**]
   push:
     tags: ["v*"]
 
