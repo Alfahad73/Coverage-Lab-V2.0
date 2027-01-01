@@ -46,8 +46,8 @@ jobs:
       - name: Install without Node.js and start
         run: |
           sha256sum -c --ignore-missing SHA256SUMS.txt
-          tar xzf wingbits-coverage-lab-*-${{ matrix.target }}.tar.gz
-          cd wingbits-coverage-lab-*-${{ matrix.target }}
+          tar xzf coverage-lab-*-${{ matrix.target }}.tar.gz
+          cd coverage-lab-*-${{ matrix.target }}
           env -i HOME="$HOME" PATH=/usr/bin:/bin sh -c '! command -v node' || sudo rm -f /usr/bin/node
           env -i HOME="$HOME" PATH=/usr/bin:/bin sh install.sh --yes
           env -i HOME="$HOME" PATH=/usr/bin:/bin sh run.sh > run.log 2>&1 &
@@ -66,8 +66,8 @@ jobs:
       - name: Install and start
         shell: pwsh
         run: |
-          Expand-Archive (Get-Item wingbits-coverage-lab-*-windows-x64.zip) .
-          cd (Get-Item wingbits-coverage-lab-*-windows-x64 | Where-Object PSIsContainer)
+          Expand-Archive (Get-Item coverage-lab-*-windows-x64.zip) .
+          cd (Get-Item coverage-lab-*-windows-x64 | Where-Object PSIsContainer)
           "" | cmd /c "Install-Coverage-Lab.cmd --yes"
           if ($LASTEXITCODE) { exit 1 }
           node control.mjs start
@@ -113,6 +113,6 @@ jobs:
         with: { name: packages }
       - name: Notes from this version's section in CHANGES.md
         run: awk -v v="${GITHUB_REF_NAME#v}" '/^## /{on=($2==v);next} on' CHANGES.md > notes.md
-      - run: gh release create "$GITHUB_REF_NAME" --draft --title "Wingbits Coverage Lab ${GITHUB_REF_NAME#v}" --notes-file notes.md --repo "$GITHUB_REPOSITORY" *.zip *.tar.gz SHA256SUMS.txt
+      - run: gh release create "$GITHUB_REF_NAME" --draft --title "Coverage Lab ${GITHUB_REF_NAME#v}" --notes-file notes.md --repo "$GITHUB_REPOSITORY" *.zip *.tar.gz SHA256SUMS.txt
         env:
           GH_TOKEN: ${{ github.token }}

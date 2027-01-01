@@ -17,8 +17,8 @@ Root isn't needed.
 From a package:
 
 ```sh
-tar xzf wingbits-coverage-lab-*-linux-x64.tar.gz
-cd wingbits-coverage-lab-*-linux-x64
+tar xzf coverage-lab-*-linux-x64.tar.gz
+cd coverage-lab-*-linux-x64
 sh install.sh
 ```
 

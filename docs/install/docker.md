@@ -51,13 +51,13 @@ Use its IP address. A receiver on the same machine as Docker is `host.docker.int
 | Stop, keeping the data | `docker compose down` |
 | Start again | `docker compose up -d` |
 
-It restarts with Docker. The recordings are in the volume `wingbits-coverage-lab-v2`. Never run `docker compose down -v` or delete that volume unless you want to erase them.
+It restarts with Docker. The recordings are in the volume `coverage-lab-v2`. Never run `docker compose down -v` or delete that volume unless you want to erase them.
 
 ## Back up
 
 ```sh
 docker compose stop
-docker run --rm -v wingbits-coverage-lab-v2:/data:ro -v "$PWD":/out alpine tar czf /out/coverage-lab-data.tar.gz -C /data .
+docker run --rm -v coverage-lab-v2:/data:ro -v "$PWD":/out alpine tar czf /out/coverage-lab-data.tar.gz -C /data .
 docker compose start
 ```
 

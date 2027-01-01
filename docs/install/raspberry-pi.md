@@ -15,8 +15,8 @@ The Pi that already runs your receiver can also run the recorder. An SSD is kind
 Use the ready-made `linux-arm64` package. Building from source on a Pi is slow and can run out of memory on small models.
 
 ```sh
-tar xzf wingbits-coverage-lab-*-linux-arm64.tar.gz
-cd wingbits-coverage-lab-*-linux-arm64
+tar xzf coverage-lab-*-linux-arm64.tar.gz
+cd coverage-lab-*-linux-arm64
 sh install.sh --service
 ```
 

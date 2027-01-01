@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs Wingbits Coverage Lab on 64-bit Linux, including Raspberry Pi OS (64-bit).
+# Installs Coverage Lab on 64-bit Linux, including Raspberry Pi OS (64-bit).
 #   sh install.sh [--yes] [--service] [--network] [--receivers=ip,ip] [--language=ar] [--data=/folder]
 # --service  starts it with the machine (systemd, this user only)
 # --network  opens the page to other devices over HTTPS with a password
@@ -79,7 +79,7 @@ if [ "$service" = 1 ]; then
   mkdir -p "$dir"
   cat >"$dir/coverage-lab.service" <<UNIT
 [Unit]
-Description=Wingbits Coverage Lab recorder
+Description=Coverage Lab recorder
 
 [Service]
 ExecStart=/bin/sh "$here/run.sh"

@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 chcp 65001 >nul
-echo Wingbits Coverage Lab - first setup
+echo Coverage Lab - first setup
 where.exe node.exe >nul 2>&1
 if not errorlevel 1 goto version
 echo.

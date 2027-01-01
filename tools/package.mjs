@@ -35,7 +35,7 @@ try {
   for (const d of [".bin", "maplibre-gl", "@maplibre", "better-sqlite3/deps", "better-sqlite3/src"]) rmSync(join(deps, "node_modules", d), { recursive: true, force: true });
   const sums = [];
   for (const t of wanted) {
-    const name = `wingbits-coverage-lab-${version}-${t}`, dir = join(work, name);
+    const name = `coverage-lab-${version}-${t}`, dir = join(work, name);
     for (const f of files) if (!targets[t].skip.test(f)) {
       mkdirSync(dirname(join(dir, f)), { recursive: true });
       cpSync(join(root, f), join(dir, f));

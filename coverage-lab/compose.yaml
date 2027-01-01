@@ -1,15 +1,15 @@
-# Wingbits Coverage Lab with Docker Compose, for 64-bit Intel/AMD and 64-bit ARM.
+# Coverage Lab with Docker Compose, for 64-bit Intel/AMD and 64-bit ARM.
 #
 #   docker compose up -d --build
 #   docker compose exec coverage-lab cat /data/initial-password
 #
 # Then open http://127.0.0.1:8505/ on this machine. To open it from other devices, add compose.lan.yaml.
-# Full steps: docs/install/docker.md. Data is kept in the volume wingbits-coverage-lab-v2, so it survives updates.
-name: wingbits-coverage-lab-v2
+# Full steps: docs/install/docker.md. Data is kept in the volume coverage-lab-v2, so it survives updates.
+name: coverage-lab-v2
 services:
   coverage-lab:
     build: .
-    image: wingbits-coverage-lab:2.0
+    image: coverage-lab:2.1
     restart: unless-stopped
     env_file:
       # Optional settings (see .env.example).
@@ -49,4 +49,4 @@ services:
 
 volumes:
   data:
-    name: wingbits-coverage-lab-v2
+    name: coverage-lab-v2

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Wingbits Coverage Lab. Two stages: build the web page, then a small runtime
+# Coverage Lab. Two stages: build the web page, then a small runtime
 # image with Node, the code, the built page and the runtime dependencies.
 # Node runs the TypeScript directly, so there's no compile step for the server.
 # Works on 64-bit Intel/AMD and 64-bit ARM (Raspberry Pi 3, 4, 5 with a 64-bit OS).

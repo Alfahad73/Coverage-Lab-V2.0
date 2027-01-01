@@ -1,4 +1,4 @@
-# Wingbits Coverage Lab
+# Coverage Lab
 
 A local dashboard that records and analyses the coverage of your ADS-B stations over time, in English, Arabic and French. It only reads from the receiver, and your data stays on your machine.
 
